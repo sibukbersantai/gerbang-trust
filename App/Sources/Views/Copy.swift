@@ -7,7 +7,10 @@ enum Copy {
     /// "Face ID", "Touch ID", "Optic ID" or "passcode", for buttons like "Confirm with Face ID".
     static var unlockMethod: String {
         let context = LAContext()
-        _ = context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: nil)
+        // biometryType reports the hardware even when nothing is enrolled; only name it if it can be used.
+        guard context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: nil) else {
+            return String(localized: "passcode")
+        }
         switch context.biometryType {
         case .faceID: return "Face ID"
         case .touchID: return "Touch ID"

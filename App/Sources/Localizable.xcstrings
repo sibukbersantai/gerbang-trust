@@ -1,0 +1,1166 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "%@ is a normal website. Ask your IT team for the device setup QR or code.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ は通常のWebサイトです。IT部門にデバイス設定用のQRかコードを依頼してください。"
+          }
+        }
+      }
+    },
+    "%@ isn't a work site": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ は業務用サイトではありません"
+          }
+        }
+      }
+    },
+    "%@ needs a %@ device": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ を開くには「%2$@」のデバイスが必要です"
+          }
+        }
+      }
+    },
+    "Account is locked; no approvals accepted.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アカウントがロックされているため、承認は受け付けません。"
+          }
+        }
+      }
+    },
+    "Account unlocked. Sign in again to continue.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アカウントのロックが解除されました。続けるには再度サインインしてください。"
+          }
+        }
+      }
+    },
+    "Admin console (simulated)": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "管理コンソール（シミュレーション）"
+          }
+        }
+      }
+    },
+    "App Attest unavailable": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Attestを利用できません"
+          }
+        }
+      }
+    },
+    "Approvals are signed with a Secure Enclave key.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "承認はSecure Enclaveの鍵で署名されます。"
+          }
+        }
+      }
+    },
+    "Are you signing in?": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サインインしようとしていますか？"
+          }
+        }
+      }
+    },
+    "Ask your IT team for a new code. Codes last 7 days.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "IT部門に新しいコードを依頼してください。コードの有効期間は7日間です。"
+          }
+        }
+      }
+    },
+    "Ask your IT team to add it if you need it for work.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "業務で必要な場合は、IT部門に追加を依頼してください。"
+          }
+        }
+      }
+    },
+    "Audit log": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "監査ログ"
+          }
+        }
+      }
+    },
+    "Audit log (%lld)": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "監査ログ（%lld）"
+          }
+        }
+      }
+    },
+    "Back": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "戻る"
+          }
+        }
+      }
+    },
+    "Cancel": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キャンセル"
+          }
+        }
+      }
+    },
+    "Checked %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ に確認"
+          }
+        }
+      }
+    },
+    "Close": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "閉じる"
+          }
+        }
+      }
+    },
+    "Codes are 8 letters and numbers, like K7QD-2M9X. Letters O and I aren't used.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コードは K7QD-2M9X のような英数字8文字です。O と I は使われません。"
+          }
+        }
+      }
+    },
+    "Confirm it's you to open %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ を開くには本人確認が必要です"
+          }
+        }
+      }
+    },
+    "Confirm it's you to open this site": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このサイトを開くには本人確認が必要です"
+          }
+        }
+      }
+    },
+    "Confirm it's you to renew this device": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このデバイスを更新するには本人確認が必要です"
+          }
+        }
+      }
+    },
+    "Contact your IT team.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "IT部門に連絡してください。"
+          }
+        }
+      }
+    },
+    "Continue": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "続ける"
+          }
+        }
+      }
+    },
+    "Copying allowed": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コピー可"
+          }
+        }
+      }
+    },
+    "Copying is turned off for this site.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このサイトではコピーが無効です。"
+          }
+        }
+      }
+    },
+    "Device check is out of date": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "デバイスの確認が古くなっています"
+          }
+        }
+      }
+    },
+    "Device may be jailbroken": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "脱獄されている可能性があります"
+          }
+        }
+      }
+    },
+    "Device score %lld out of 100": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "デバイススコア 100点中%lld点"
+          }
+        }
+      }
+    },
+    "Done": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完了"
+          }
+        }
+      }
+    },
+    "Downloading this file type is turned off for this site.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このサイトでは、この種類のファイルのダウンロードは無効です。"
+          }
+        }
+      }
+    },
+    "Enrol this device again": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このデバイスを再登録"
+          }
+        }
+      }
+    },
+    "Expires in %llds": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "残り%lld秒"
+          }
+        }
+      }
+    },
+    "Face ID / Touch ID not set up": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Face ID / Touch IDが未設定です"
+          }
+        }
+      }
+    },
+    "Find on page": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ページ内を検索"
+          }
+        }
+      }
+    },
+    "Forward": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "進む"
+          }
+        }
+      }
+    },
+    "Gerbang Trust is locked": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gerbang Trust はロックされています"
+          }
+        }
+      }
+    },
+    "Hidden while the screen is recorded": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "画面収録中は非表示になります"
+          }
+        }
+      }
+    },
+    "It belongs in an authenticator app. For this phone, use the device setup QR from your IT team's welcome email.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "これは認証アプリ用のQRです。このiPhoneには、IT部門からの案内メールにあるデバイス設定用のQRを使ってください。"
+          }
+        }
+      }
+    },
+    "It wasn't me": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自分ではありません"
+          }
+        }
+      }
+    },
+    "Last result": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "前回の結果"
+          }
+        }
+      }
+    },
+    "Loading": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "読み込み中"
+          }
+        }
+      }
+    },
+    "Lock my ID": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "IDをロック"
+          }
+        }
+      }
+    },
+    "Mail on a new laptop": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新しいノートPCのメール"
+          }
+        }
+      }
+    },
+    "Near %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 付近"
+          }
+        }
+      }
+    },
+    "No Secure Enclave": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Secure Enclaveがありません"
+          }
+        }
+      }
+    },
+    "No camera? Typing the code works the same way.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カメラがなくても、コードの入力で同じように設定できます。"
+          }
+        }
+      }
+    },
+    "No passcode set": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "パスコードが未設定です"
+          }
+        }
+      }
+    },
+    "Normal on the Simulator. On a real iPhone, update iOS.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シミュレータでは正常です。実機ではiOSをアップデートしてください。"
+          }
+        }
+      }
+    },
+    "Nothing was scanned": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "何も読み取れませんでした"
+          }
+        }
+      }
+    },
+    "Number %lld": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "番号 %lld"
+          }
+        }
+      }
+    },
+    "Only secure (https) pages open here.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ここで開けるのは安全な（https）ページだけです。"
+          }
+        }
+      }
+    },
+    "Only the sites your organisation lists can open here. Other sites stay out so work data can't leak to them.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ここで開けるのは、組織が許可したサイトだけです。業務データが他のサイトに漏れないようにするためです。"
+          }
+        }
+      }
+    },
+    "Open it in Safari if it's personal.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "個人の用事ならSafariで開いてください。"
+          }
+        }
+      }
+    },
+    "Pick the number shown on that screen.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "その画面に表示されている番号を選んでください。"
+          }
+        }
+      }
+    },
+    "Protection raised: this page is now view-only.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保護レベルが上がり、このページは閲覧のみになりました。"
+          }
+        }
+      }
+    },
+    "Pull down to re-check this device.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下に引いてデバイスを再確認してください。"
+          }
+        }
+      }
+    },
+    "Reload": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再読み込み"
+          }
+        }
+      }
+    },
+    "Remove this iPhone from work": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このiPhoneを業務用から外す"
+          }
+        }
+      }
+    },
+    "Requested %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ に申請"
+          }
+        }
+      }
+    },
+    "Revoke this device": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このデバイスを失効"
+          }
+        }
+      }
+    },
+    "Sample policy. On a managed iPhone, IT sets these through device management.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サンプルのポリシーです。管理対象のiPhoneでは、IT部門がデバイス管理（MDM）から設定します。"
+          }
+        }
+      }
+    },
+    "Scan setup QR": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "セットアップQRを読み取る"
+          }
+        }
+      }
+    },
+    "Scan the setup QR or type the code from your IT team's welcome email.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "IT部門からの案内メールにあるセットアップQRを読み取るか、コードを入力します。"
+          }
+        }
+      }
+    },
+    "Screen is being recorded or mirrored": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "画面が収録またはミラーリングされています"
+          }
+        }
+      }
+    },
+    "Set a passcode in Settings > Face ID & Passcode.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「設定」>「Face IDとパスコード」でパスコードを設定してください。"
+          }
+        }
+      }
+    },
+    "Set up Face ID or Touch ID.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Face IDまたはTouch IDを設定してください。"
+          }
+        }
+      }
+    },
+    "Set up this iPhone": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このiPhoneを設定"
+          }
+        }
+      }
+    },
+    "Setup code, e.g. K7QD-2M9X": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "セットアップコード（例：K7QD-2M9X）"
+          }
+        }
+      }
+    },
+    "Setup takes about a minute and needs only this phone.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定は約1分。このiPhoneだけで完了します。"
+          }
+        }
+      }
+    },
+    "Several sign-in requests came in a few minutes. They were blocked automatically and your IT team was told.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "短時間に複数のサインイン要求が届いたため、自動的にブロックし、IT部門に通知しました。"
+          }
+        }
+      }
+    },
+    "Sign out this session": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このセッションをサインアウト"
+          }
+        }
+      }
+    },
+    "Sign-in approvals": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サインインの承認"
+          }
+        }
+      }
+    },
+    "Simulate a sign-in from a laptop": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ノートPCからのサインインを試す"
+          }
+        }
+      }
+    },
+    "Simulator: approvals use a software key.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シミュレータ：承認にはソフトウェア鍵を使います。"
+          }
+        }
+      }
+    },
+    "Site": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サイト"
+          }
+        }
+      }
+    },
+    "Sites and rules come from your IT team's device management.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サイトとルールは、IT部門のデバイス管理（MDM）から配信されています。"
+          }
+        }
+      }
+    },
+    "Stop recording or mirroring to see this page.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このページを見るには、画面収録やミラーリングを止めてください。"
+          }
+        }
+      }
+    },
+    "Stop screen recording or mirroring.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "画面収録やミラーリングを止めてください。"
+          }
+        }
+      }
+    },
+    "That code doesn't look right": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コードの形式が正しくありません"
+          }
+        }
+      }
+    },
+    "That's a one-time password QR": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "これはワンタイムパスワード用のQRです"
+          }
+        }
+      }
+    },
+    "That's a web link, not a setup code": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "これはWebリンクで、セットアップコードではありません"
+          }
+        }
+      }
+    },
+    "The laptop's sign-in screen shows **%lld**. Pick it on the phone.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ノートPCのサインイン画面には **%lld** と表示されています。iPhoneで同じ番号を選んでください。"
+          }
+        }
+      }
+    },
+    "This device is %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このデバイスは「%@」です"
+          }
+        }
+      }
+    },
+    "This device's key was wiped. Enrol it again first.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このデバイスの鍵は消去されました。先に再登録してください。"
+          }
+        }
+      }
+    },
+    "This iPhone's access ends soon. Renew with Face ID.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このiPhoneの利用期限が近づいています。Face IDで更新できます。"
+          }
+        }
+      }
+    },
+    "This isn't a Gerbang setup code": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gerbangのセットアップコードではありません"
+          }
+        }
+      }
+    },
+    "This phone is %@ right now.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このiPhoneは現在「%@」です。"
+          }
+        }
+      }
+    },
+    "This setup code has expired": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このセットアップコードは期限切れです"
+          }
+        }
+      }
+    },
+    "This setup code is newer than the app": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このセットアップコードはアプリより新しい形式です"
+          }
+        }
+      }
+    },
+    "Unlock Gerbang Trust": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gerbang Trustのロックを解除"
+          }
+        }
+      }
+    },
+    "Unlock my ID": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "IDのロックを解除"
+          }
+        }
+      }
+    },
+    "Unlock with Face ID": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Face IDでロック解除"
+          }
+        }
+      }
+    },
+    "Update Gerbang Trust from the App Store, then scan again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App StoreでGerbang Trustをアップデートしてから、もう一度読み取ってください。"
+          }
+        }
+      }
+    },
+    "Update to iOS %@ or later in Settings > General > Software Update.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「設定」>「一般」>「ソフトウェアアップデート」でiOS %@ 以降にしてください。"
+          }
+        }
+      }
+    },
+    "Use Face ID": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Face IDを使う"
+          }
+        }
+      }
+    },
+    "Use the setup QR or code from your IT team's welcome email.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "IT部門からの案内メールにあるセットアップQRまたはコードを使ってください。"
+          }
+        }
+      }
+    },
+    "View only": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "閲覧のみ"
+          }
+        }
+      }
+    },
+    "Viewing attachments is turned off for this site.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このサイトでは添付ファイルの表示が無効です。"
+          }
+        }
+      }
+    },
+    "Waiting for %@ to approve this iPhone": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ によるこのiPhoneの承認を待っています"
+          }
+        }
+      }
+    },
+    "We check this phone's security. Nothing personal leaves the device.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このiPhoneのセキュリティ状態を確認します。個人のデータが端末の外に出ることはありません。"
+          }
+        }
+      }
+    },
+    "What to fix": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "改善が必要な項目"
+          }
+        }
+      }
+    },
+    "What you can do": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "できること"
+          }
+        }
+      }
+    },
+    "Why is this blocked?": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ブロックされた理由"
+          }
+        }
+      }
+    },
+    "Work apps, kept safe on your phone": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "業務アプリを、iPhoneで安全に"
+          }
+        }
+      }
+    },
+    "Workspace": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ワークスペース"
+          }
+        }
+      }
+    },
+    "You can leave the app. We'll carry on as soon as it's approved.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アプリを閉じても大丈夫です。承認されしだい自動で続きます。"
+          }
+        }
+      }
+    },
+    "Your IT policy couldn't be read, so safe defaults are in use.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "IT部門のポリシーを読み込めなかったため、安全な既定値を使っています。"
+          }
+        }
+      }
+    },
+    "Your IT team declined this device. Ask them why, then try again with a new code.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "IT部門がこのデバイスを承認しませんでした。理由を確認し、新しいコードで再度お試しください。"
+          }
+        }
+      }
+    },
+    "Your IT team locked this account, so every site is closed on this phone.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "IT部門がこのアカウントをロックしたため、このiPhoneではすべてのサイトが閉じられています。"
+          }
+        }
+      }
+    },
+    "Your IT team's policy approves the phone, usually right away.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "IT部門のポリシーにより承認されます。通常はすぐに完了します。"
+          }
+        }
+      }
+    },
+    "Your account is locked": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アカウントがロックされています"
+          }
+        }
+      }
+    },
+    "Your work stays hidden until you confirm it's you.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本人確認が済むまで、業務の内容は表示されません。"
+          }
+        }
+      }
+    },
+    "iOS %@ is older than %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS %1$@ は %2$@ より古いバージョンです"
+          }
+        }
+      }
+    },
+    "limited": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "制限付き"
+          }
+        }
+      }
+    },
+    "trusted": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "信頼済み"
+          }
+        }
+      }
+    },
+    "untrusted": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "信頼されていない"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

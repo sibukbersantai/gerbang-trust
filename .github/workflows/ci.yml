@@ -14,13 +14,15 @@ jobs:
 
   ios-simulator:
     runs-on: macos-15
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - run: xcodebuild -version && swift --version
       - name: Core tests on macOS
         run: swift test
       - name: Generate Xcode project
-        run: brew install xcodegen && cd App && xcodegen
+        run: brew install xcodegen && cd App && mkdir -p Generated && xcodegen
       - name: Pick an iPhone simulator
         id: sim
         run: |
@@ -36,9 +38,15 @@ jobs:
           xcrun simctl list devices | grep "$UDID"
       - name: Build for simulator
         run: |
-          cd App && xcodebuild -project GerbangTrust.xcodeproj -scheme GerbangTrust \
+          cd App
+          set +e
+          xcodebuild -project GerbangTrust.xcodeproj -scheme GerbangTrust \
             -destination "id=${{ steps.sim.outputs.udid }}" -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO build | tail -40
+            CODE_SIGNING_ALLOWED=NO build > build.log 2>&1
+          status=$?
+          grep -E "error:|warning: .*(Sendable|deprecated|isolated)" build.log | sort -u | head -60
+          tail -3 build.log
+          exit $status
       - name: Run in simulator and take screenshots
         run: |
           UDID=${{ steps.sim.outputs.udid }}
@@ -47,16 +55,36 @@ jobs:
           xcrun simctl boot "$UDID" || true
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl install "$UDID" "$APP"
-          xcrun simctl launch "$UDID" dev.gerbang.trust
-          sleep 10
-          xcrun simctl io "$UDID" screenshot screenshots/1-home.png
-          xcrun simctl terminate "$UDID" dev.gerbang.trust
-          SIMCTL_CHILD_GERBANG_DEMO=approval xcrun simctl launch "$UDID" dev.gerbang.trust
-          sleep 10
-          xcrun simctl io "$UDID" screenshot screenshots/2-approval.png
+          shoot() {
+            name=$1; mode=$2; shift 2
+            SIMCTL_CHILD_GERBANG_DEMO="$mode" xcrun simctl launch "$UDID" dev.gerbang.trust "$@"
+            sleep 12
+            xcrun simctl io "$UDID" screenshot "screenshots/$name.png"
+            xcrun simctl terminate "$UDID" dev.gerbang.trust || true
+          }
+          JA="-AppleLanguages (ja) -AppleLocale ja_JP"
+          shoot 01-onboarding onboarding
+          shoot 02-onboarding-wrong-qr onboarding-error
+          shoot 03-home home
+          shoot 04-approval approval
+          shoot 05-browser browser
+          shoot 06-blocked blocked
+          shoot 07-stepup stepup
+          shoot 08-locked locked
+          shoot 09-ja-onboarding onboarding $JA
+          shoot 10-ja-home home $JA
+          shoot 11-ja-blocked blocked $JA
           ls -l screenshots
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: simulator-screenshots
           path: screenshots/
+      - name: Publish screenshots to the screenshots branch
+        if: github.event_name == 'push'
+        run: |
+          cd screenshots
+          git init -q -b screenshots
+          git add .
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Simulator screenshots ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" screenshots

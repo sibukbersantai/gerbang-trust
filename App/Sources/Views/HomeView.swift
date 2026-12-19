@@ -9,6 +9,23 @@ struct HomeView: View {
             List {
                 Section { PostureCard(posture: model.posture, hardwareKey: model.usingHardwareKey) }
 
+                if model.enrollment.needsRenewal(now: Date()) {
+                    Section {
+                        Button {
+                            Task { await model.renewEnrollment() }
+                        } label: {
+                            Label("This iPhone's access ends soon. Renew with Face ID.", systemImage: "clock.badge.exclamationmark")
+                        }
+                    }
+                }
+
+                if model.policyProblem != nil {
+                    Section {
+                        Label("Your IT policy couldn't be read, so safe defaults are in use.", systemImage: "exclamationmark.triangle")
+                            .font(.subheadline)
+                    }
+                }
+
                 if !model.posture.findings.isEmpty {
                     Section("What to fix") {
                         ForEach(model.posture.findings, id: \.self) { finding in
@@ -22,17 +39,22 @@ struct HomeView: View {
                     }
                 }
 
-                if let banner = model.banner {
-                    Section { Label(banner, systemImage: "exclamationmark.shield").font(.subheadline) }
+                if let notice = model.notice {
+                    Section { Label(notice, systemImage: "exclamationmark.shield").font(.subheadline) }
                 }
 
-                Section("Workspace") {
-                    ForEach(DemoBackend.workspace) { item in
+                Section {
+                    ForEach(Array(model.policy.workspace.enumerated()), id: \.offset) { _, item in
                         Button { model.open(item.url) } label: {
                             LabeledContent(item.title, value: item.url.host ?? "")
                         }
                         .disabled(model.identity != .active)
                     }
+                } header: {
+                    Text("Workspace")
+                } footer: {
+                    Text(model.policyIsManaged ? LocalizedStringKey("Sites and rules come from your IT team's device management.")
+                                               : LocalizedStringKey("Sample policy. On a managed iPhone, IT sets these through device management."))
                 }
 
                 Section("Sign-in approvals") {
@@ -54,6 +76,7 @@ struct HomeView: View {
                     Button("Unlock my ID") { model.simulateAdmin(.identityUnlocked) }
                     Button("Revoke this device", role: .destructive) { model.simulateAdmin(.deviceRevoked) }
                     Button("Sign out this session") { model.simulateAdmin(.sessionRevoked) }
+                    Button("Remove this iPhone from work", role: .destructive) { model.resetEnrollment() }
                 }
 
                 Section {
@@ -66,9 +89,20 @@ struct HomeView: View {
                                                   set: { if !$0 { model.closeBrowser() } })) {
                 BrowserScreen()
             }
+            .sheet(item: Binding(get: { model.openURL == nil ? model.blocked : nil },
+                                 set: { if $0 == nil { model.dismissBlocked() } })) { explanation in
+                BlockedSheet(explanation: explanation) { model.dismissBlocked() }
+            }
             .sheet(item: Binding(get: { model.pendingApproval }, set: { _ in })) { request in
                 ApprovalSheet(request: request)
                     .interactiveDismissDisabled()
+            }
+            .confirmationDialog("Confirm it's you to open \(model.stepUpHost ?? "")",
+                                isPresented: Binding(get: { model.stepUpHost != nil && model.openURL == nil },
+                                                     set: { if !$0 { model.cancelStepUp() } }),
+                                titleVisibility: .visible) {
+                Button("Use Face ID") { Task { await model.stepUp() } }
+                Button("Cancel", role: .cancel) { model.cancelStepUp() }
             }
         }
     }
@@ -97,12 +131,12 @@ struct PostureCard: View {
             }
             .frame(width: 64, height: 64)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Device score \(posture.score) out of 100")
+            .accessibilityLabel(Text("Device score \(posture.score) out of 100"))
 
             VStack(alignment: .leading, spacing: 4) {
                 Text("This device is \(PostureText.name(posture.level))").font(.headline)
-                Text(hardwareKey ? "Approvals are signed with a Secure Enclave key."
-                                 : "Simulator: approvals use a software key.")
+                Text(hardwareKey ? LocalizedStringKey("Approvals are signed with a Secure Enclave key.")
+                                 : LocalizedStringKey("Simulator: approvals use a software key."))
                     .font(.footnote).foregroundStyle(.secondary)
                 Text("Checked \(posture.evaluatedAt.formatted(date: .omitted, time: .shortened))")
                     .font(.caption).foregroundStyle(.tertiary)

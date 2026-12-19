@@ -921,6 +921,16 @@
         }
       }
     },
+    "This device's access was removed": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このデバイスのアクセスは解除されました"
+          }
+        }
+      }
+    },
     "This file can't be downloaded or previewed on this site.": {
       "localizations": {
         "ja": {
@@ -1171,12 +1181,32 @@
         }
       }
     },
+    "Work sites are closed on this device. Contact your IT team to set it up again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このデバイスでは業務サイトを開けません。再設定はIT部門に連絡してください。"
+          }
+        }
+      }
+    },
     "Work sites are closed until you fix the items below.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
             "value": "下の項目を解決するまで、業務サイトは開けません。"
+          }
+        }
+      }
+    },
+    "Work sites are closed. Contact your IT team to unlock your account.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "業務サイトは閉じられています。アカウントのロック解除はIT部門に連絡してください。"
           }
         }
       }

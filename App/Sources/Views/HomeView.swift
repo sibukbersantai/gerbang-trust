@@ -7,7 +7,7 @@ struct HomeView: View {
     var body: some View {
         NavigationStack {
             List {
-                Section { PostureCard(posture: model.posture, hardwareKey: model.usingHardwareKey) }
+                Section { PostureCard(posture: model.posture, hardwareKey: model.usingHardwareKey, identity: model.identity) }
 
                 if model.enrollment.needsRenewal(now: Date()) {
                     Section {
@@ -120,8 +120,11 @@ extension HomeView {
 struct PostureCard: View {
     let posture: PostureAssessment
     let hardwareKey: Bool
+    /// A locked account or removed device overrides the device's own trust: nothing can open.
+    var identity: IdentityState = .active
 
     var color: Color {
+        if identity != .active { return .red }
         switch posture.level {
         case .trusted: return .green
         case .limited: return .orange
@@ -143,8 +146,19 @@ struct PostureCard: View {
             .accessibilityLabel(Text("Security score \(posture.score) out of 100"))
 
             VStack(alignment: .leading, spacing: 4) {
-                Text("This device is \(PostureText.name(posture.level))").font(.headline)
-                Text(Copy.meaning(of: posture.level)).font(.footnote).foregroundStyle(.secondary)
+                switch identity {
+                case .locked:
+                    Label("Your account is locked", systemImage: "lock.fill").font(.headline).foregroundStyle(.red)
+                    Text("Work sites are closed. Contact your IT team to unlock your account.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                case .revoked:
+                    Label("This device's access was removed", systemImage: "xmark.shield.fill").font(.headline).foregroundStyle(.red)
+                    Text("Work sites are closed on this device. Contact your IT team to set it up again.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                case .active:
+                    Text("This device is \(PostureText.name(posture.level))").font(.headline)
+                    Text(Copy.meaning(of: posture.level)).font(.footnote).foregroundStyle(.secondary)
+                }
                 Text(hardwareKey ? LocalizedStringKey("Sign-in approvals use this device's security chip.")
                                  : LocalizedStringKey("Simulator: sign-in approvals use a test key."))
                     .font(.caption).foregroundStyle(.secondary)

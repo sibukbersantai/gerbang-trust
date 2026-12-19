@@ -75,13 +75,35 @@ jobs:
           shoot 10-ja-home home $JA
           shoot 11-ja-blocked blocked $JA
           ls -l screenshots
+      - name: Run user journeys (UI tests) and export screenshots
+        run: |
+          cd App
+          set +e
+          xcodebuild test -project GerbangTrust.xcodeproj -scheme GerbangTrust \
+            -destination "id=${{ steps.sim.outputs.udid }}" -derivedDataPath build \
+            -resultBundlePath journeys.xcresult CODE_SIGNING_ALLOWED=NO > uitest.log 2>&1
+          status=$?
+          grep -E "error:|Test Case .*(passed|failed)|XCTAssert|Executed" uitest.log | head -80
+          mkdir -p raw ../screenshots/journey
+          xcrun xcresulttool export attachments --path journeys.xcresult --output-path raw || true
+          python3 - <<'PY'
+          import json, os, shutil
+          m = json.load(open("raw/manifest.json"))
+          for test in m:
+              for a in test.get("attachments", []):
+                  name = a.get("suggestedHumanReadableName", a["exportedFileName"])
+                  base = name.split("_0_")[0] if "_0_" in name else os.path.splitext(name)[0]
+                  shutil.copy(os.path.join("raw", a["exportedFileName"]), os.path.join("../screenshots/journey", base + ".png"))
+          print(sorted(os.listdir("../screenshots/journey")))
+          PY
+          exit $status
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: simulator-screenshots
           path: screenshots/
       - name: Publish screenshots to the screenshots branch
-        if: github.event_name == 'push'
+        if: always() && github.event_name == 'push'
         run: |
           cd screenshots
           git init -q -b screenshots

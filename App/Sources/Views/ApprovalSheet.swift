@@ -43,6 +43,13 @@ struct ApprovalSheet: View {
             }
         }
         .padding()
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("approval-sheet")
+        #if DEBUG
+        // Lets UI tests act as the person who can see the other screen. Not in release builds.
+        .accessibilityValue(ProcessInfo.processInfo.environment["GERBANG_UITEST"] == "1"
+                            ? "\(request.numberOnSignInScreen)" : "")
+        #endif
         .presentationDetents([.medium])
     }
 

@@ -36,8 +36,22 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: dev.gerbang.trust
         LOCALIZATION_PREFERS_STRING_CATALOGS: YES
         SWIFT_EMIT_LOC_STRINGS: YES
+    scheme:
+      testTargets: [GerbangTrustUITests]
     # Passkeys need an Associated Domains entitlement for your relying party:
     # entitlements:
     #   path: Sources/GerbangTrust.entitlements
     #   properties:
     #     com.apple.developer.associated-domains: ["webcredentials:auth.example.com"]
+  GerbangTrustUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies:
+      - target: GerbangTrust
+    settings:
+      base:
+        SWIFT_VERSION: "5.9"
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: dev.gerbang.trust.uitests
+        TEST_TARGET_NAME: GerbangTrust

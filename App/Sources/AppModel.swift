@@ -171,6 +171,13 @@ final class AppModel {
     }
 
     private func authenticate(reason: String) async -> Bool {
+        #if DEBUG
+        // UI tests can't answer the system Face ID / passcode sheet; GERBANG_UITEST stands in for a match.
+        if ProcessInfo.processInfo.environment["GERBANG_UITEST"] == "1" {
+            log("identity check simulated for UI test")
+            return true
+        }
+        #endif
         let context = LAContext()
         do {
             return try await context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason)
@@ -387,10 +394,9 @@ final class AppModel {
             }
             return
         }
-        if !enrollment.isActive(now: Date()) {
-            setEnrollment(.enrolled(organisation: policy.organisation, deviceID: "demo",
-                                    expiresAt: Date().addingTimeInterval(5 * 24 * 3600)))
-        }
+        // Demo state: enrolled, with access ending in 5 days so the renewal prompt shows.
+        setEnrollment(.enrolled(organisation: policy.organisation, deviceID: "demo",
+                                expiresAt: Date().addingTimeInterval(5 * 24 * 3600)))
         isLocked = mode == "locked"
         switch mode {
         case "approval": simulateSignIn()

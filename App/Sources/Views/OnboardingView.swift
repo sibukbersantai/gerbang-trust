@@ -94,6 +94,7 @@ struct OnboardingView: View {
                     .autocorrectionDisabled()
                     .font(.body.monospaced())
                     .focused($codeFocused)
+                    .accessibilityIdentifier("setup-code")
                     .submitLabel(.go)
                     .onSubmit { submitCode() }
                     // A complete code submits itself: no Continue tap needed.

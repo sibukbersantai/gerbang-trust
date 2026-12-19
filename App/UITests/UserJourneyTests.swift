@@ -58,15 +58,15 @@ final class UserJourneyTests: XCTestCase {
         }
     }
 
+    /// Uses the field's clear button, as a person would.
     func clearField(_ field: XCUIElement) {
         field.tap()
-        let current = (field.value as? String) ?? ""
-        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count + 2))
+        let clear = field.buttons.firstMatch
+        if clear.waitForExistence(timeout: 2) { clear.tap() }
     }
 
     func approvalNumber() -> String {
-        let sheet = wait(app.otherElements["approval-sheet"])
-        return (sheet.value as? String) ?? ""
+        wait(app.staticTexts["approval-number"]).label
     }
 
     // MARK: Journeys (run in name order)
@@ -96,7 +96,7 @@ final class UserJourneyTests: XCTestCase {
 
         clearField(field)
         field.typeText("K7QD-2M9X") // submits itself at 8 characters
-        wait(text("Waiting for your IT team to approve this device"))
+        wait(text("Waiting for your IT team to approve this device"), 4)
         snap("waiting-for-approval")
 
         wait(app.navigationBars["Gerbang Trust"], 15)

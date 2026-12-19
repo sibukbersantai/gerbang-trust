@@ -95,6 +95,8 @@ struct OnboardingView: View {
                     .font(.body.monospaced())
                     .focused($codeFocused)
                     .accessibilityIdentifier("setup-code")
+                    // One tap clears a wrong code (standard iOS clear button).
+                    .onAppear { UITextField.appearance().clearButtonMode = .whileEditing }
                     .submitLabel(.go)
                     .onSubmit { submitCode() }
                     // A complete code submits itself: no Continue tap needed.

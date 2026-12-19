@@ -108,7 +108,9 @@ final class AppModel {
             Task {
                 // Demo: the org's policy auto-approves after a short wait. In production this
                 // is a push from the server, or an admin approving in the console.
-                try? await Task.sleep(for: .seconds(2))
+                // UI tests wait a little longer so the waiting screen can be captured.
+                let uiTest = ProcessInfo.processInfo.environment["GERBANG_UITEST"] == "1"
+                try? await Task.sleep(for: .seconds(uiTest ? 5 : 2))
                 approveEnrollmentForDemo(organisation: payload.organisation)
             }
         }

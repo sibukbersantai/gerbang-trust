@@ -56,6 +56,18 @@ final class UserJourneyTests: XCTestCase {
             app.swipeUp()
             tries += 1
         }
+        sleep(1) // let the list stop moving so the next tap lands
+    }
+
+    /// Taps "send" and returns the number on the other screen; retries once if the tap didn't land.
+    func sendRequest(_ send: XCUIElement) -> String {
+        send.tap()
+        let number = app.staticTexts["approval-number"]
+        if !number.waitForExistence(timeout: 4) {
+            scrollTo(send)
+            send.tap()
+        }
+        return wait(number).label
     }
 
     /// Uses the field's clear button, as a person would.
@@ -147,22 +159,19 @@ final class UserJourneyTests: XCTestCase {
         let send = button(containing: "Send a test sign-in request")
         scrollTo(send)
 
-        send.tap()
-        let right = approvalNumber()
+        let right = sendRequest(send)
         snap("request-shown")
         app.buttons["Number \(right)"].tap()
         wait(text("Approved"))
         snap("approved")
 
-        send.tap()
-        let correct = approvalNumber()
+        let correct = sendRequest(send)
         let wrong = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Number ' AND label != %@", "Number \(correct)")).firstMatch
         wrong.tap()
         wait(text("Declined: the number didn't match"))
         snap("wrong-number-declined")
 
-        send.tap()
-        _ = approvalNumber()
+        _ = sendRequest(send)
         app.buttons["No, it wasn't me"].tap()
         wait(text("Declined by you"))
         snap("declined-by-user")

@@ -156,7 +156,7 @@ public enum GerbangRoutes {
 
     static func json<T: Encodable>(_ value: T, status: Int = 200) throws -> Response {
         let encoder = JSONEncoder()
-        encoder.outputFormatting = [.sortedKeys]
+        encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
         let data = try encoder.encode(value)
         return Response(status: .init(code: status),
                         headers: [.contentType: "application/json; charset=utf-8", .cacheControl: "no-store"],

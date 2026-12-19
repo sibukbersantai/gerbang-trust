@@ -33,6 +33,7 @@ final class HTTPTests: XCTestCase {
                                                         body: try body(GerbangAPI.SetupCodeRequest(user: "alice")))
             XCTAssertEqual(codeResponse.status.code, 201)
             let code = try decode(GerbangAPI.SetupCodeResponse.self, codeResponse.body)
+            XCTAssertTrue(String(buffer: codeResponse.body).contains("\"link\":\"gerbang://enroll?"))
 
             // The phone enrols with it.
             var phone = TestPhone()

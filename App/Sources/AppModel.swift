@@ -9,17 +9,31 @@ import WebKit
 @MainActor
 @Observable
 final class AppModel {
-    // Policy and posture
-    let engine = PolicyEngine(rules: DemoBackend.rules)
+    // Policy (from MDM managed app configuration, or the bundled sample)
+    private(set) var policy: PolicyDocument.Compiled
+    private(set) var policyProblem: PolicyDocument.Problem?
+    private(set) var policyIsManaged = false
+    var engine: PolicyEngine { policy.engine }
+
+    // Enrolment
+    private(set) var enrollment: EnrollmentState
+    private(set) var enrollmentError: EnrollmentError?
+
+    // Posture
     private(set) var signals: PostureSignals
     private(set) var posture: PostureAssessment
     private(set) var lastStrongAuth: Date?
+
+    // App lock
+    private(set) var isLocked = false
+    private var backgroundedAt: Date?
 
     // Session
     private(set) var session = SessionGuard(initialPolicy: .strict)
     private(set) var sessionID = UUID()          // a new ID gives the browser a fresh, empty data store
     private(set) var openURL: URL?
-    private(set) var banner: String?
+    private(set) var blocked: BlockExplanation?
+    private(set) var notice: String?
     private(set) var stepUpHost: String?
 
     // Approvals
@@ -37,9 +51,14 @@ final class AppModel {
     private var observers: [NSObjectProtocol] = []
 
     init() {
+        let (compiled, problem, managed) = AppModel.loadPolicy()
+        policy = compiled
+        policyProblem = problem
+        policyIsManaged = managed
+        enrollment = EnrollmentStore.load()
         let s = PostureCollector.collect()
         signals = s
-        posture = PostureEvaluator.assess(s, baseline: DemoBackend.baseline, now: Date())
+        posture = PostureEvaluator.assess(s, baseline: compiled.baseline, now: Date())
         if SecureEnclaveSigner.isAvailable, let hw = try? SecureEnclaveSigner() {
             signer = hw
             usingHardwareKey = true
@@ -47,15 +66,128 @@ final class AppModel {
             signer = SoftwareSigner()
             usingHardwareKey = false
         }
-        log("app started, posture \(posture.level) score \(posture.score)")
+        isLocked = enrollment.isActive(now: Date()) && compiled.appLock.shouldLock(backgroundedAt: nil, now: Date())
+        log("app started, posture \(posture.level) score \(posture.score), policy \(managed ? "managed" : "sample")")
         watchDevice()
+    }
+
+    // MARK: Policy
+
+    /// Reads `com.apple.configuration.managed` → `policy` (a JSON string or data) pushed by MDM.
+    private static func loadPolicy() -> (PolicyDocument.Compiled, PolicyDocument.Problem?, Bool) {
+        let managedDict = UserDefaults.standard.dictionary(forKey: "com.apple.configuration.managed")
+        var data: Data?
+        if let string = managedDict?["policy"] as? String { data = Data(string.utf8) }
+        if let raw = managedDict?["policy"] as? Data { data = raw }
+        let (compiled, problem) = PolicyDocument.resolve(managed: data, fallback: .sample)
+        return (compiled, problem, data != nil && problem == nil)
+    }
+
+    private func reloadPolicy() {
+        let (compiled, problem, managed) = AppModel.loadPolicy()
+        guard managed != policyIsManaged || problem != policyProblem || compiled.organisation != policy.organisation else { return }
+        policy = compiled
+        policyProblem = problem
+        policyIsManaged = managed
+        log("policy reloaded (\(managed ? "managed" : "sample"))")
+        refreshPosture(reason: "policy change")
+    }
+
+    // MARK: Enrolment
+
+    func submitEnrollment(_ raw: String) {
+        switch EnrollmentParser.parse(raw, defaultOrganisation: policy.organisation, now: Date()) {
+        case .failure(let error):
+            enrollmentError = error
+            log("enrolment input rejected: \(error)")
+        case .success(let payload):
+            enrollmentError = nil
+            setEnrollment(.pendingApproval(organisation: payload.organisation, requestedAt: Date()))
+            log("enrolment requested for \(payload.organisation)")
+            Task {
+                // Demo: the org's policy auto-approves after a short wait. In production this
+                // is a push from the server, or an admin approving in the console.
+                try? await Task.sleep(for: .seconds(2))
+                approveEnrollmentForDemo(organisation: payload.organisation)
+            }
+        }
+    }
+
+    func clearEnrollmentError() { enrollmentError = nil }
+
+    private func approveEnrollmentForDemo(organisation: String) {
+        guard case .pendingApproval = enrollment else { return }
+        let expiry = Date().addingTimeInterval(90 * 24 * 3600)
+        setEnrollment(.enrolled(organisation: organisation, deviceID: UUID().uuidString, expiresAt: expiry))
+        lastStrongAuth = Date()
+        log("device enrolled with \(organisation)")
+    }
+
+    func renewEnrollment() async {
+        guard case .enrolled(let org, let id, _) = enrollment else { return }
+        guard await authenticate(reason: String(localized: "Confirm it's you to renew this device")) else { return }
+        setEnrollment(.enrolled(organisation: org, deviceID: id, expiresAt: Date().addingTimeInterval(90 * 24 * 3600)))
+        log("enrolment renewed")
+    }
+
+    func resetEnrollment() {
+        setEnrollment(.notEnrolled)
+        closeBrowser()
+    }
+
+    private func setEnrollment(_ state: EnrollmentState) {
+        enrollment = state
+        EnrollmentStore.save(state)
+    }
+
+    // MARK: App lock and privacy
+
+    func sceneDidEnterBackground() {
+        backgroundedAt = Date()
+        if policy.clearClipboardOnBackground, !currentPolicy.allowCopy, openURL != nil {
+            UIPasteboard.general.items = []
+            log("clipboard cleared on background")
+        }
+    }
+
+    func sceneDidBecomeActive() {
+        // Cold start is handled in init; here only a return from the background can lock.
+        if let since = backgroundedAt, enrollment.isActive(now: Date()),
+           policy.appLock.shouldLock(backgroundedAt: since, now: Date()) {
+            isLocked = true
+        }
+        backgroundedAt = nil
+        reloadPolicy()
+        refreshPosture(reason: "app became active")
+    }
+
+    func unlock() async {
+        if await authenticate(reason: String(localized: "Unlock Gerbang Trust")) {
+            isLocked = false
+            lastStrongAuth = Date()
+            log("app unlocked")
+        }
+    }
+
+    private func authenticate(reason: String) async -> Bool {
+        let context = LAContext()
+        do {
+            return try await context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason)
+        } catch {
+            // The Simulator has no passcode by default; don't trap the demo behind it.
+            #if targetEnvironment(simulator)
+            return true
+            #else
+            return false
+            #endif
+        }
     }
 
     // MARK: Posture
 
     func refreshPosture(reason: String) {
         signals = PostureCollector.collect()
-        posture = PostureEvaluator.assess(signals, baseline: DemoBackend.baseline, now: Date())
+        posture = PostureEvaluator.assess(signals, baseline: policy.baseline, now: Date())
         log("posture \(posture.level) (\(posture.score)) after \(reason)")
         reevaluateOpenPage()
     }
@@ -69,8 +201,8 @@ final class AppModel {
             // iOS can't block screenshots; we record them so admins can see it.
             MainActor.assumeIsolated { self?.log("screenshot taken while \(self?.openURL?.host ?? "no page") was open") }
         })
-        observers.append(center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.refreshPosture(reason: "app became active") }
+        observers.append(center.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.reloadPolicy() }
         })
     }
 
@@ -79,8 +211,7 @@ final class AppModel {
     var identity: IdentityState { session.deviceRevoked ? .revoked : session.identity }
 
     func decide(host: String) -> AccessDecision {
-        let decision = engine.decide(AccessContext(host: host, posture: posture, lastStrongAuth: lastStrongAuth,
-                                                   identity: identity, now: Date()))
+        let decision = engine.decide(context(for: host))
         log("\(host): \(decision)")
         return decision
     }
@@ -94,27 +225,32 @@ final class AppModel {
     /// Checks the policy before the browser opens, so a blocked site gets its real reason
     /// on the home screen instead of an empty browser.
     func open(_ url: URL) {
-        banner = nil
+        blocked = nil
+        notice = nil
         guard let host = url.host else { return }
         switch decide(host: host) {
         case .allow: openURL = url
         case .stepUp: stepUpHost = host
-        case .deny(let reason): banner = BrowserEvent.describe(reason)
+        case .deny(let reason): blocked = BlockExplanation(host: host, reason: reason)
         }
     }
 
     func closeBrowser() { openURL = nil }
+    func dismissBlocked() { blocked = nil }
 
     func handle(_ event: BrowserEvent) {
         switch event {
         case .loaded: break
         case .blocked(let host, let reason):
-            banner = reason
+            blocked = BlockExplanation(host: host, reason: reason)
             log("blocked \(host)")
+        case .contentBlocked(let host, let message):
+            notice = message
+            log("content blocked on \(host)")
         case .needsStepUp(let host):
             stepUpHost = host
         case .copyBlocked(let kind):
-            banner = "Copying is turned off for this site."
+            notice = String(localized: "Copying is turned off for this site.")
             log("copy blocked (\(kind))")
         case .downloaded(let name):
             log("downloaded \(name)")
@@ -122,17 +258,14 @@ final class AppModel {
     }
 
     func stepUp() async {
-        let context = LAContext()
-        context.localizedFallbackTitle = "Use Passcode"
-        do {
-            _ = try await context.evaluatePolicy(.deviceOwnerAuthenticationWithBiometrics,
-                                                 localizedReason: "Confirm it's you to open this site")
+        guard let host = stepUpHost else { return }
+        stepUpHost = nil
+        if await authenticate(reason: String(localized: "Confirm it's you to open this site")) {
             lastStrongAuth = Date()
             log("step-up passed")
-            if let host = stepUpHost { stepUpHost = nil; openURL = URL(string: "https://\(host)/") }
-        } catch {
+            openURL = URL(string: "https://\(host)/")
+        } else {
             log("step-up failed")
-            stepUpHost = nil
         }
     }
 
@@ -148,7 +281,7 @@ final class AppModel {
         apply(action)
         // Show the specific reason (for example "update iOS") rather than a generic one.
         if case .terminate = action, case .deny(let reason) = engine.decide(context(for: host)) {
-            banner = BrowserEvent.describe(reason)
+            blocked = BlockExplanation(host: host, reason: reason)
         }
     }
 
@@ -156,11 +289,11 @@ final class AppModel {
         switch action {
         case .keep: break
         case .applyPolicy(let policy):
-            banner = policy.allowCopy ? nil : "Protection raised: this page is now view-only."
+            notice = policy.allowCopy ? nil : String(localized: "Protection raised: this page is now view-only.")
             log("policy changed: copy \(policy.allowCopy), download \(policy.allowDownload)")
         case .terminate(let wipe, let reason):
             openURL = nil
-            banner = reason
+            notice = reason
             sessionID = UUID()
             if wipe { wipeLocalData() }
             log("session ended: \(reason) wipe=\(wipe)")
@@ -185,11 +318,11 @@ final class AppModel {
     // MARK: Approvals
 
     func simulateSignIn() {
-        guard identity == .active else { banner = "Account is locked; no approvals accepted."; return }
-        guard keyEnrolled else { banner = "This device's key was wiped. Enrol it again first."; return }
+        guard identity == .active else { notice = String(localized: "Account is locked; no approvals accepted."); return }
+        guard keyEnrolled else { notice = String(localized: "This device's key was wiped. Enrol it again first."); return }
         guard fatigue.admit(at: Date()) else {
             lastOutcome = .blockedAsFatigueAttack
-            banner = "Several sign-in requests came in a few minutes. They were blocked automatically and your admin was told."
+            notice = String(localized: "Several sign-in requests came in a few minutes. They were blocked automatically and your IT team was told.")
             log("approval auto-blocked: possible MFA fatigue attack")
             return
         }
@@ -238,7 +371,32 @@ final class AppModel {
         log("admin event #\(event.sequence): \(kind)")
         apply(session.apply(event))
         if kind == .identityUnlocked, session.identity == .active, !session.deviceRevoked {
-            banner = "Account unlocked. Sign in again to continue."
+            notice = String(localized: "Account unlocked. Sign in again to continue.")
+        }
+    }
+
+    // MARK: Demo hooks (CI screenshots)
+
+    func prepareDemo(_ mode: String) {
+        if mode == "onboarding" || mode == "onboarding-error" {
+            isLocked = false
+            resetEnrollment()
+            if mode == "onboarding-error" {
+                submitEnrollment("otpauth://totp/Acme:demo?secret=JBSWY3DPEHPK3PXP")
+            }
+            return
+        }
+        if !enrollment.isActive(now: Date()) {
+            setEnrollment(.enrolled(organisation: policy.organisation, deviceID: "demo",
+                                    expiresAt: Date().addingTimeInterval(5 * 24 * 3600)))
+        }
+        isLocked = mode == "locked"
+        switch mode {
+        case "approval": simulateSignIn()
+        case "browser": open(policy.workspace[0].url)
+        case "blocked": open(policy.workspace[3].url)
+        case "stepup": open(policy.workspace[2].url)
+        default: break
         }
     }
 
@@ -249,4 +407,57 @@ final class AppModel {
     var auditChainIntact: Bool {
         AuditLog.firstBrokenEntry(in: audit.entries, hash: { Data(SHA256.hash(data: $0)) }) == nil
     }
+}
+
+/// Persists enrolment in the Keychain (this device only), so app updates keep it.
+enum EnrollmentStore {
+    private static let account = "enrollment-state"
+
+    static func load() -> EnrollmentState {
+        guard let data = Keychain.load(account: account),
+              let state = try? JSONDecoder().decode(EnrollmentState.self, from: data) else { return .notEnrolled }
+        return state
+    }
+
+    static func save(_ state: EnrollmentState) {
+        guard let data = try? JSONEncoder().encode(state) else { return }
+        try? Keychain.save(data, account: account)
+    }
+}
+
+/// Everything the "Why is this blocked?" sheet shows.
+struct BlockExplanation: Identifiable, Equatable {
+    let id = UUID()
+    let host: String
+    let title: String
+    let detail: String
+    let fixes: [String]
+
+    init(host: String, title: String, detail: String, fixes: [String]) {
+        self.host = host
+        self.title = title
+        self.detail = detail
+        self.fixes = fixes
+    }
+
+    init(host: String, reason: DenyReason) {
+        switch reason {
+        case .identityLocked:
+            self.init(host: host, title: String(localized: "Your account is locked"),
+                      detail: String(localized: "Your IT team locked this account, so every site is closed on this phone."),
+                      fixes: [String(localized: "Contact your IT team.")])
+        case .notAllowlisted(let h):
+            self.init(host: host, title: String(localized: "\(h) isn't a work site"),
+                      detail: String(localized: "Only the sites your organisation lists can open here. Other sites stay out so work data can't leak to them."),
+                      fixes: [String(localized: "Open it in Safari if it's personal."),
+                              String(localized: "Ask your IT team to add it if you need it for work.")])
+        case .devicePosture(let required, let actual, let findings):
+            self.init(host: host,
+                      title: String(localized: "\(host) needs a \(PostureText.name(required)) device"),
+                      detail: String(localized: "This phone is \(PostureText.name(actual)) right now."),
+                      fixes: findings.compactMap(PostureText.fix(for:)))
+        }
+    }
+
+    static func == (a: BlockExplanation, b: BlockExplanation) -> Bool { a.id == b.id }
 }

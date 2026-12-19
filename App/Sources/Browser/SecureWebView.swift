@@ -36,9 +36,9 @@ enum GuardScript {
       if (window.__gerbangInstalled) { return; }
       window.__gerbangInstalled = true;
       window.__gerbangCopyBlocked = true;
+      // Text stays selectable (reading, zoom, find) — only taking it out is blocked.
       var css = document.createElement('style');
-      css.textContent = 'html.gerbang-nocopy *:not(input):not(textarea):not([contenteditable]) {' +
-        '-webkit-user-select: none !important; -webkit-touch-callout: none !important; }';
+      css.textContent = 'html.gerbang-nocopy img, html.gerbang-nocopy a { -webkit-touch-callout: none !important; }';
       document.documentElement.appendChild(css);
       document.documentElement.classList.add('gerbang-nocopy');
       ['copy', 'cut', 'dragstart'].forEach(function (type) {
@@ -65,6 +65,7 @@ enum GuardScript {
 struct SecureWebView: UIViewRepresentable {
     let url: URL
     let policy: ContentPolicy
+    let controller: BrowserController
     let decide: @MainActor (String) -> AccessDecision
     let onEvent: @MainActor (BrowserEvent) -> Void
 
@@ -82,6 +83,9 @@ struct SecureWebView: UIViewRepresentable {
         webView.policy = policy
         webView.navigationDelegate = context.coordinator
         webView.allowsLinkPreview = false // link previews can leak content into share sheets
+        webView.isFindInteractionEnabled = true
+        webView.allowsBackForwardNavigationGestures = true
+        controller.attach(webView)
         context.coordinator.observePasteboard()
         webView.load(URLRequest(url: url))
         return webView
@@ -116,7 +120,8 @@ struct SecureWebView: UIViewRepresentable {
             case "about", "blob", "data": return .allow
             case "https": break
             default:
-                parent.onEvent(.blocked(host: url.host ?? url.absoluteString, reason: "Only HTTPS is allowed."))
+                parent.onEvent(.contentBlocked(host: url.host ?? url.absoluteString,
+                                               message: String(localized: "Only secure (https) pages open here.")))
                 return .cancel
             }
             guard let host = url.host else { return .cancel }
@@ -127,7 +132,7 @@ struct SecureWebView: UIViewRepresentable {
                 parent.onEvent(.needsStepUp(host: host))
                 return .cancel
             case .deny(let reason):
-                parent.onEvent(.blocked(host: host, reason: BrowserEvent.describe(reason)))
+                parent.onEvent(.blocked(host: host, reason: reason))
                 return .cancel
             }
         }
@@ -141,13 +146,13 @@ struct SecureWebView: UIViewRepresentable {
             let isWebPage = mime == "text/html" || mime == "application/xhtml+xml"
             if navigationResponse.canShowMIMEType {
                 if isWebPage || policy.allowInlinePreview { return .allow }
-                parent.onEvent(.blocked(host: navigationResponse.response.url?.host ?? "",
-                                        reason: "Viewing attachments is turned off for this site."))
+                parent.onEvent(.contentBlocked(host: navigationResponse.response.url?.host ?? "",
+                                               message: String(localized: "Viewing attachments is turned off for this site.")))
                 return .cancel
             }
             if policy.allowDownload { return .download }
-            parent.onEvent(.blocked(host: navigationResponse.response.url?.host ?? "",
-                                    reason: "Downloading this file type is turned off for this site."))
+            parent.onEvent(.contentBlocked(host: navigationResponse.response.url?.host ?? "",
+                                           message: String(localized: "Downloading this file type is turned off for this site.")))
             return .cancel
         }
 
@@ -205,20 +210,50 @@ struct SecureWebView: UIViewRepresentable {
 
 enum BrowserEvent: Equatable {
     case loaded(url: URL?)
-    case blocked(host: String, reason: String)
+    /// The whole navigation was refused by policy.
+    case blocked(host: String, reason: DenyReason)
+    /// The page stays, but one action (download, preview, insecure link) was refused.
+    case contentBlocked(host: String, message: String)
     case needsStepUp(host: String)
     case copyBlocked(kind: String)
     case downloaded(name: String)
+}
 
-    static func describe(_ reason: DenyReason) -> String {
-        switch reason {
-        case .identityLocked:
-            return "Your account is locked."
-        case .notAllowlisted(let host):
-            return "\(host) isn't on your organisation's list of allowed sites."
-        case .devicePosture(let required, let actual, let findings):
-            let fixes = findings.compactMap(PostureText.fix(for:)).joined(separator: " ")
-            return "This site needs a \(PostureText.name(required)) device; this one is \(PostureText.name(actual)). \(fixes)"
-        }
+/// Back/forward/reload/find state for the toolbar, observed from the web view.
+@MainActor
+@Observable
+final class BrowserController {
+    private(set) var canGoBack = false
+    private(set) var canGoForward = false
+    private(set) var isLoading = false
+    private(set) var progress = 0.0
+    private(set) var host: String?
+    @ObservationIgnored private weak var webView: WKWebView?
+    @ObservationIgnored private var observations: [NSKeyValueObservation] = []
+
+    func attach(_ webView: WKWebView) {
+        self.webView = webView
+        observations = [
+            webView.observe(\.canGoBack, options: [.initial, .new]) { [weak self] wv, _ in
+                MainActor.assumeIsolated { self?.canGoBack = wv.canGoBack }
+            },
+            webView.observe(\.canGoForward, options: [.initial, .new]) { [weak self] wv, _ in
+                MainActor.assumeIsolated { self?.canGoForward = wv.canGoForward }
+            },
+            webView.observe(\.isLoading, options: [.initial, .new]) { [weak self] wv, _ in
+                MainActor.assumeIsolated { self?.isLoading = wv.isLoading }
+            },
+            webView.observe(\.estimatedProgress, options: [.initial, .new]) { [weak self] wv, _ in
+                MainActor.assumeIsolated { self?.progress = wv.estimatedProgress }
+            },
+            webView.observe(\.url, options: [.initial, .new]) { [weak self] wv, _ in
+                MainActor.assumeIsolated { self?.host = wv.url?.host }
+            }
+        ]
     }
+
+    func goBack() { webView?.goBack() }
+    func goForward() { webView?.goForward() }
+    func reload() { webView?.reload() }
+    func find() { webView?.findInteraction?.presentFindNavigator(showingReplace: false) }
 }

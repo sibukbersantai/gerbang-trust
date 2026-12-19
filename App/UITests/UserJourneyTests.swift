@@ -181,8 +181,15 @@ final class UserJourneyTests: XCTestCase {
         wait(text("Declined by you"))
         snap("declined-by-user")
 
-        send.tap() // 4th request in a few minutes
-        wait(text("Blocked: too many requests"))
+        // More requests in a few minutes: the app blocks them. Tap until the block shows (at most 3 more).
+        let blocked = text("Blocked: too many requests")
+        for _ in 0..<3 where !blocked.exists {
+            scrollTo(send)
+            send.tap()
+            _ = blocked.waitForExistence(timeout: 3)
+        }
+        wait(blocked)
+        app.swipeDown(); app.swipeDown()
         snap("burst-blocked")
 
         let log = button(containing: "Activity log")

@@ -64,10 +64,15 @@ final class UserJourneyTests: XCTestCase {
         send.tap()
         let number = app.staticTexts["approval-number"]
         if !number.waitForExistence(timeout: 4) {
+            snap("diagnostic-after-first-tap")
             scrollTo(send)
             send.tap()
         }
-        return wait(number).label
+        if !number.waitForExistence(timeout: 6) {
+            snap("diagnostic-after-retry")
+            print("DEBUG-TREE-START\n\(app.debugDescription)\nDEBUG-TREE-END")
+        }
+        return wait(number, 1).label
     }
 
     /// Uses the field's clear button, as a person would.

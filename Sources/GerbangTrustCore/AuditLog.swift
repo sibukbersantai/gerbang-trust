@@ -5,12 +5,17 @@ import Foundation
 /// editing or deleting a middle entry breaks the chain.
 /// The hash function is injected: CryptoKit SHA-256 on iOS, anything in tests.
 public struct AuditLog: Sendable {
-    public struct Entry: Equatable, Sendable {
+    public struct Entry: Equatable, Sendable, Codable {
         public let index: Int
         public let timestamp: Date
         public let event: String
         public let previousHash: Data
         public let hash: Data
+    }
+
+    public enum RestoreError: Error, Equatable, Sendable {
+        /// The saved chain was edited or truncated; the index is the first entry that fails.
+        case brokenChain(at: Int)
     }
 
     public typealias HashFunction = @Sendable (Data) -> Data
@@ -19,6 +24,15 @@ public struct AuditLog: Sendable {
     private let hashFunction: HashFunction
 
     public init(hash: @escaping HashFunction) { hashFunction = hash }
+
+    /// Restores a saved log (for example, the server's log file) and refuses it if the chain is broken.
+    public init(restoring saved: [Entry], hash: @escaping HashFunction) throws {
+        if let broken = AuditLog.firstBrokenEntry(in: saved, hash: hash) {
+            throw RestoreError.brokenChain(at: broken)
+        }
+        hashFunction = hash
+        entries = saved
+    }
 
     static func material(index: Int, timestamp: Date, event: String, previousHash: Data) -> Data {
         var data = Data("\(index)|\(Int64(timestamp.timeIntervalSince1970 * 1000))|\(event)|".utf8)

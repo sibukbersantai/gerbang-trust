@@ -4,3 +4,5 @@ App/build/
 App/*.xcodeproj/
 DerivedData/
 .DS_Store
+App/Generated/
+.env

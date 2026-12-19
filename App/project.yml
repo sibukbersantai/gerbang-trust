@@ -2,6 +2,7 @@
 name: GerbangTrust
 options:
   bundleIdPrefix: dev.gerbang
+  developmentLanguage: en
   deploymentTarget:
     iOS: "17.0"
 packages:
@@ -15,16 +16,44 @@ targets:
     dependencies:
       - package: GerbangTrust
         product: GerbangTrustCore
+    info:
+      path: Generated/Info.plist
+      properties:
+        CFBundleDisplayName: Gerbang Trust
+        CFBundleLocalizations: [en, ja]
+        NSFaceIDUsageDescription: "Gerbang Trust uses Face ID to confirm sign-ins and unlock your work apps."
+        NSCameraUsageDescription: "The camera scans the setup QR code from your IT team."
+        UILaunchScreen: {}
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        CFBundleURLTypes:
+          - CFBundleURLName: dev.gerbang.trust.enroll
+            CFBundleURLSchemes: [gerbang]
     settings:
       base:
         SWIFT_VERSION: "5.9"
         PRODUCT_BUNDLE_IDENTIFIER: dev.gerbang.trust
-        GENERATE_INFOPLIST_FILE: YES
-        INFOPLIST_KEY_NSFaceIDUsageDescription: "Gerbang Trust uses Face ID to confirm sign-in approvals with your device key."
-        INFOPLIST_KEY_UILaunchScreen_Generation: YES
-        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+        SWIFT_EMIT_LOC_STRINGS: YES
+    scheme:
+      testTargets: [GerbangTrustUITests]
     # Passkeys need an Associated Domains entitlement for your relying party:
     # entitlements:
     #   path: Sources/GerbangTrust.entitlements
     #   properties:
     #     com.apple.developer.associated-domains: ["webcredentials:auth.example.com"]
+  GerbangTrustUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies:
+      - target: GerbangTrust
+    settings:
+      base:
+        SWIFT_VERSION: "5.9"
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: dev.gerbang.trust.uitests
+        TEST_TARGET_NAME: GerbangTrust

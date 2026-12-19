@@ -31,3 +31,28 @@ final class AuditLogTests: XCTestCase {
         XCTAssertEqual(AuditLog.firstBrokenEntry(in: entries, hash: fnv), 2)
     }
 }
+
+final class AuditLogRestoreTests: XCTestCase {
+    func testSavedLogRoundTripsAndKeepsChaining() throws {
+        var log = AuditLog(hash: fnv)
+        log.append("enrol device-1", at: t0)
+        log.append("lock user", at: t0.addingTimeInterval(1))
+        let data = try JSONEncoder().encode(log.entries)
+        let saved = try JSONDecoder().decode([AuditLog.Entry].self, from: data)
+        var restored = try AuditLog(restoring: saved, hash: fnv)
+        restored.append("unlock user", at: t0.addingTimeInterval(2))
+        XCTAssertEqual(restored.entries.count, 3)
+        XCTAssertNil(AuditLog.firstBrokenEntry(in: restored.entries, hash: fnv))
+    }
+
+    func testEditedSavedLogIsRefused() {
+        var log = AuditLog(hash: fnv)
+        log.append("a", at: t0)
+        log.append("b", at: t0)
+        var entries = log.entries
+        entries.removeFirst()
+        XCTAssertThrowsError(try AuditLog(restoring: entries, hash: fnv)) { error in
+            XCTAssertEqual(error as? AuditLog.RestoreError, .brokenChain(at: 0))
+        }
+    }
+}

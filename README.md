@@ -1,104 +1,108 @@
 # Gerbang Trust
 
-**Continuous device trust, phishing-resistant approvals and an instant kill switch for a secure mobile workspace. SwiftUI, Swift Concurrency, Secure Enclave.**
+**Open-source, self-hosted device trust for iPhone: phishing-resistant sign-in approvals, per-site rules that follow the device's health, and a kill switch that reaches the phone in seconds. Swift from the phone to the server.**
 
-Gerbang Trust is an independent portfolio project. It is not affiliated with any company and uses no other company's names, logos or assets in the app.
-It was designed after studying the iOS apps of a Japanese identity-and-access vendor (a secure browser and an OTP authenticator) and
-that vendor's public roadmap. The research is in [RESEARCH.md](RESEARCH.md).
+[![CI](https://github.com/sibukbersantai/gerbang-trust/actions/workflows/ci.yml/badge.svg)](https://github.com/sibukbersantai/gerbang-trust/actions/workflows/ci.yml)
+License: Apache 2.0
 
-## Why this project
+Gerbang (Indonesian for "gate") gives a small team what usually needs an enterprise identity suite:
 
-The vendor's direction, from its own results briefing and press releases (late 2026), is to widen protection *from cloud apps to identity, devices and networks*,
-with plans such as "lock a user's ID and their network access is cut immediately" and "cut a device off when it looks compromised".
-On iOS today, device trust is a static certificate, approvals are OTP codes, and the secure browser has a 1.5★ rating in Japan
-with reviews about attachments that won't open and buggy text selection.
+- **Sign-in approvals that resist phishing and push bombing.** The sign-in screen shows a number and the phone asks the person to pick it. The phone never knows the right number. It signs the pick with a key that lives in the Secure Enclave behind Face ID, and the server checks both. A burst of requests is blocked automatically.
+- **Access that follows the device's health.** Passcode, OS version, Secure Enclave, jailbreak signs and screen recording are checked on every page load. Each work site has a minimum trust level. A page turns view-only the moment screen recording starts.
+- **A kill switch.** Lock an account, sign someone out or remove a device, and the phone ends the session and wipes work data on its next poll. Event sequence numbers only go up, so an old "unlock" can't be replayed to undo a newer lock.
+- **A secure browser for work sites.** Default-deny allowlist, no copy, no download, but view-only previews of PDFs and Office files still work. Find on page and text selection keep working.
+- **Phone-only setup.** Scan a QR, tap a link or type an 8-character code like `K7QD-2M9X`. Wrong QR codes get a specific message, not "authseed not found".
+- **Evidence you can trust.** Server and phone both keep hash-chained audit logs. The server refuses to start if its log was edited.
+- **English and Japanese.** Every screen, every error.
 
-Gerbang Trust builds the mobile half of where that roadmap points:
+It is for small companies, schools, clinics and NGOs that want this without a per-seat licence, and for developers who want a readable reference for device trust on iOS.
 
-| | Typical secure browser + OTP app today | Gerbang Trust |
-| --- | --- | --- |
-| Device trust | Certificate checked at install, revoked by hand | **Posture re-evaluated on every navigation and device change** (passcode, OS version, Secure Enclave, App Attest, jailbreak signs, screen recording) → trusted / limited / untrusted, with a fix-it sentence instead of "access denied" |
-| Per-site policy | Copy/download restrictions | **Default-deny allowlist, most-specific rule wins**, minimum trust level per site, step-up Face ID for sensitive sites, and policy that **tightens live** (e.g. screen recording starts → page becomes view-only at once) |
-| Sign-in approval | 6-digit TOTP or Approve/Deny push | **Number matching** + approval **signed by a non-exportable Secure Enclave key** behind Face ID + **automatic block of push-bombing** (MFA fatigue) |
-| ID lock / offboarding | Admin revokes; app finds out later | **Ordered revocation feed** (replay-proof sequence numbers) → session ends and local data is wiped immediately: web data, downloads, clipboard, device key |
-| Attachments | Download blocked → often can't be read | **View-only inline preview** (PDF, images, Office) still works when downloads are off |
-| Copy protection | JavaScript only | Native edit-menu blocking + injected script + clipboard clearing (three layers) |
-| Evidence | Server logs | **On-device hash-chained audit log**; editing or deleting an entry is detectable |
+> Status: working and tested end to end in CI, but **not yet security-audited**. Read [SECURITY.md](SECURITY.md) before you rely on it.
 
-## Architecture
+## How it fits together
 
 ```
-GerbangTrustCore (Swift package, Foundation only, unit-tested)
-├─ Posture.swift        signals → PostureAssessment (level, score, findings)
-├─ Policy.swift         DomainPattern, ContentPolicy, AccessRule, PolicyEngine (default deny)
-├─ SessionGuard.swift   continuous access evaluation + revocation events (kill switch)
-├─ Approval.swift       number matching, fatigue guard, signed approvals (ApprovalSigner protocol)
-└─ AuditLog.swift       hash-chained log with injected hash function
-
-App (SwiftUI, iOS 17+, @Observable)
-├─ Platform/            PostureCollector (LocalAuthentication, DeviceCheck), SecureEnclaveSigner (CryptoKit),
-│                       Keychain, PasskeySignIn (AuthenticationServices)
-├─ Browser/             SecureWebView: WKWebView with policy-checked navigation in every frame,
-│                       non-persistent data store, view-only attachments, copy guard, gated downloads
-├─ Views/               Home (posture ring + fixes), Browser, Approval sheet, Audit log
-└─ Demo/DemoBackend     stands in for the identity provider and admin console so the demo runs offline
+ Sign-in page, VPN, SSH ──POST /v1/approvals──▶ ┌──────────────────────┐ ◀──── admin (gerbangctl, curl)
+   (shows the number)                             │   gerbang-server     │
+                                                   │ Hummingbird 2, Swift │
+                                                   │ one JSON state file  │
+                                                   └─────────▲────────────┘
+                                         long poll /v1/device/events │ signed answers
+                                                   ┌─────────┴────────────┐
+                                                   │  Gerbang Trust (iOS) │
+                                                   │ SwiftUI, Secure      │
+                                                   │ Enclave, WKWebView   │
+                                                   └──────────────────────┘
+        Both sides compile the same GerbangTrustCore package: policy engine, setup codes, wire protocol.
 ```
 
-Design choices worth reading in the code:
-- **All security decisions are pure functions** in the core package. The app only collects signals and renders decisions, so the rules are testable without a device.
-- **Default deny.** A host with no rule is blocked; `*.example.com` never matches `example.com.evil.net`.
-- **Unlock never undoes a device revocation**, and an old event can never be replayed to undo a newer lock.
-- **Approval signing runs off the main actor** because the Secure Enclave waits for Face ID.
+## Try it
 
-## Run it (needs a Mac)
+**The app on its own (demo mode).** Open `App/` in Xcode (steps below) and run it. Type any 8-character code. The demo organisation fakes the server, so every feature works offline, with buttons that play the IT team's part.
+
+**With your own server.** On a machine with Docker and a DNS name:
 
 ```bash
-swift test                                   # core logic
-brew install xcodegen && cd App && xcodegen  # makes GerbangTrust.xcodeproj
-open GerbangTrust.xcodeproj                  # run on an iPhone for Secure Enclave + Face ID
+cp .env.example .env        # set GERBANG_ORGANISATION and the tokens (openssl rand -hex 24)
+docker compose up -d        # gerbang-server behind Caddy, which gets the HTTPS certificate
+export GERBANG_URL=https://gerbang.example.com GERBANG_ADMIN_TOKEN=...
+scripts/gerbangctl setup-code alice@example.com   # gives a code and a gerbang:// link to send
+scripts/gerbangctl ask alice@example.com "Test"   # the phone shows a sign-in request
+scripts/gerbangctl lock alice@example.com         # the phone ends the session and wipes
 ```
 
-Demo flow: open the four workspace links (one allowed, one view-only, one needs Face ID, one blocked) → start screen recording and watch
-the page hide → "Simulate a sign-in" and pick the number shown → tap it four times fast to see the push-bombing block →
-"Lock my ID" to see the session end and wipe → open the audit log.
+The full guide, including running without Docker and connecting a sign-in page, is in [docs/SELF_HOSTING.md](docs/SELF_HOSTING.md). The HTTP API is in [docs/API.md](docs/API.md).
 
-## What is and isn't tested
+**Build the app.** Needs a Mac with Xcode 16:
 
-- **Not compiled yet.** This was written in an environment with no Swift toolchain. `swift test` and the Xcode build have not been run.
-  CI for both is in `.github/workflows/ci.yml`. Expect a few small compile fixes on first build.
-- Core tests (26 cases) cover posture levels and scores, domain matching, rule specificity, step-up timing, live tightening,
-  replay-proof revocation, number-matching generation, signed approval messages, fatigue blocking and audit-chain tamper detection.
-- Needs a real device: Secure Enclave signing, Face ID, `sceneCaptureState`, jailbreak heuristics.
-- Needs a server that doesn't exist here: passkey sign-in (`PasskeySignIn.swift` is written but not wired in), verifying approval
-  signatures, App Attest assertions, push delivery of revocation events.
-- Copy blocking relies on WKWebView forwarding `canPerformAction` from its content view; verify on device.
+```bash
+swift test                                   # core and server tests
+brew install xcodegen && cd App && xcodegen  # makes GerbangTrust.xcodeproj
+open GerbangTrust.xcodeproj                  # Secure Enclave and Face ID need a real iPhone
+```
 
-## Folding into Gerbang
+To point the app at a server on your Mac while developing, set the scheme's environment variable `GERBANG_SERVER_URL=http://localhost:8080`.
 
-The package and module names use the `Gerbang` prefix on purpose. `GerbangTrustCore` has no dependencies, so it can be added to the
-existing Gerbang package as another target next to `GerbangCore` (PKCE, TOTP, domain rules, encrypted backup). The natural joins are:
-Gerbang's domain rules → `PolicyEngine`, Gerbang's TOTP stays as a fallback factor behind number-matching approvals,
-and Gerbang's encrypted backup should exclude the Secure Enclave key by design.
+## Why this stack
 
-## Built with AI
+| Choice | Why |
+| --- | --- |
+| **One Swift package for the phone and the server** (`GerbangTrustCore`) | The policy engine, setup-code rules and every JSON type are compiled into both. A field can't be renamed on one side and forgotten on the other, and the rules are tested once, on Linux and macOS. |
+| **Hummingbird 2** on SwiftNIO | Async/await from the socket up, small, no reflection. The server builds into one static binary and a slim Docker image. |
+| **swift-crypto** on the server, **CryptoKit + Secure Enclave** on the phone | The same API on both sides. P-256 ECDSA keys that can't leave the phone's hardware. |
+| **A JSON state file**, written atomically | Nothing else to run or back up for a team of a few hundred people. Storage sits behind one type, so Postgres can be added without touching the rules. |
+| **Long polling** for events | Works on any network and needs no Apple push certificate to get started. APNs is on the roadmap as a wake-up signal. |
+| **Standards where they exist** | Managed App Configuration for MDM, OpenID CAEP/RISC names for revocation events, P-256/SHA-256 everywhere. |
+| **SwiftUI with Observation**, String Catalogs, XCUITest | Modern iOS 17 code, localisation checked by the compiler, and UI journeys that run in CI and produce the screenshots below. |
 
-Built in one session with Claude as a pair: research of public sources → feature selection against the roadmap →
-core package and tests → SwiftUI app → docs. See [docs/AI_WORKFLOW.md](docs/AI_WORKFLOW.md) for the steps, what the AI did,
-and what a human still has to verify.
+## Screenshots
 
-## Next steps
+CI runs six user journeys on an iPhone simulator and saves each step: setup, work sites, sign-in requests, IT team actions, app lock and renewal, and Japanese. See [docs/JOURNEYS.md](docs/JOURNEYS.md) and the [`screenshots` branch](https://github.com/sibukbersantai/gerbang-trust/tree/screenshots).
 
-1. Build and test on a device; fix compile issues.
-2. App Attest assertions on each posture report, verified server-side.
-3. Wire passkey sign-in to a test relying party.
-4. Mesh-network-style per-app tunnel (Network Extension) gated by the same posture engine.
-5. Fastlane lane + TestFlight.
+## Project layout
 
----
+```
+Sources/GerbangTrustCore   shared rules: posture, policy engine, session guard, setup codes,
+                           approvals, audit log, wire protocol (Foundation only)
+Sources/GerbangServer      server rules (GerbangService actor) and HTTP routes
+Sources/gerbang-server     the executable
+App/                       iOS app: SwiftUI views, secure WKWebView, Secure Enclave signer,
+                           server client, demo backend, UI journeys
+Tests/                     unit tests for core and server, HTTP tests
+docs/                      API, self-hosting, architecture, UX copy guide, tap audit, research
+scripts/gerbangctl         admin helper
+```
 
-### Ringkasan (Bahasa Indonesia)
+More on the design is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). What's next is in [ROADMAP.md](ROADMAP.md).
 
-Gerbang Trust adalah project portofolio iOS (SwiftUI) yang melanjutkan arah roadmap vendor keamanan identitas di Jepang:
-cek kondisi perangkat secara terus-menerus, approval login dengan pencocokan angka yang ditandatangani kunci Secure Enclave,
-blokir otomatis serangan push-bombing, kill switch saat ID dikunci, dan preview lampiran tanpa download.
-Logika inti ada di paket Swift yang bisa dites tanpa iPhone. Kode belum pernah dikompilasi; jalankan `swift test` dan build Xcode di Mac.
+## Contributing
+
+Issues and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to run the tests and what a good change looks like. Report security problems privately, as [SECURITY.md](SECURITY.md) explains.
+
+## Background
+
+Gerbang Trust started as an iOS portfolio project, built after studying how commercial secure browsers and authenticator apps handle setup, sign-in and device trust. That research, a teardown of documented flows, a UX copy guide and a tap-count audit are in [docs/research](docs/research/) and [docs](docs/). It is independent and uses no other company's names, logos or assets in the product.
+
+## License
+
+Copyright 2026 the Gerbang Trust contributors. Licensed under the [Apache License 2.0](LICENSE).

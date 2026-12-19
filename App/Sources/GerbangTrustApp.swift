@@ -14,6 +14,7 @@ struct GerbangTrustApp: App {
                     case "approval": model.simulateSignIn()
                     case "browser": model.open(DemoBackend.workspace[0].url)
                     case "blocked": model.open(DemoBackend.workspace[3].url)
+                    case "stepup": model.open(DemoBackend.workspace[2].url)
                     default: break
                     }
                 }

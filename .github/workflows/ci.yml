@@ -1,0 +1,62 @@
+name: CI
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  core-tests-linux:
+    runs-on: ubuntu-latest
+    container: swift:6.0
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift test
+
+  ios-simulator:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: xcodebuild -version && swift --version
+      - name: Core tests on macOS
+        run: swift test
+      - name: Generate Xcode project
+        run: brew install xcodegen && cd App && xcodegen
+      - name: Pick an iPhone simulator
+        id: sim
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c "
+          import json,sys
+          d=json.load(sys.stdin)['devices']
+          ios=[(k,v) for k,v in d.items() if 'iOS' in k]
+          ios.sort(key=lambda kv: [int(x) for x in kv[0].split('iOS-')[-1].split('-')])
+          for k,v in reversed(ios):
+              phones=[x for x in v if x['name'].startswith('iPhone')]
+              if phones: print(phones[0]['udid']); break")
+          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+          xcrun simctl list devices | grep "$UDID"
+      - name: Build for simulator
+        run: |
+          cd App && xcodebuild -project GerbangTrust.xcodeproj -scheme GerbangTrust \
+            -destination "id=${{ steps.sim.outputs.udid }}" -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO build | tail -40
+      - name: Run in simulator and take screenshots
+        run: |
+          UDID=${{ steps.sim.outputs.udid }}
+          APP=App/build/Build/Products/Debug-iphonesimulator/GerbangTrust.app
+          mkdir -p screenshots
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" "$APP"
+          xcrun simctl launch "$UDID" dev.gerbang.trust
+          sleep 10
+          xcrun simctl io "$UDID" screenshot screenshots/1-home.png
+          xcrun simctl terminate "$UDID" dev.gerbang.trust
+          SIMCTL_CHILD_GERBANG_DEMO=approval xcrun simctl launch "$UDID" dev.gerbang.trust
+          sleep 10
+          xcrun simctl io "$UDID" screenshot screenshots/2-approval.png
+          ls -l screenshots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: simulator-screenshots
+          path: screenshots/

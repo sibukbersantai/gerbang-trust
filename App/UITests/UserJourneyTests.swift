@@ -50,9 +50,11 @@ final class UserJourneyTests: XCTestCase {
     }
 
     /// Scrolls the home list until the element is on screen.
+    /// Scrolls until the element sits well inside the screen (not under the home indicator).
     func scrollTo(_ element: XCUIElement) {
+        let bottom = app.windows.firstMatch.frame.maxY - 140
         var tries = 0
-        while !element.isHittable && tries < 6 {
+        while !(element.isHittable && element.frame.maxY < bottom) && tries < 6 {
             app.swipeUp()
             tries += 1
         }
@@ -61,6 +63,7 @@ final class UserJourneyTests: XCTestCase {
 
     /// Taps "send" and returns the number on the other screen; retries once if the tap didn't land.
     func sendRequest(_ send: XCUIElement) -> String {
+        scrollTo(send)
         send.tap()
         let number = app.staticTexts["approval-number"]
         if !number.waitForExistence(timeout: 4) {

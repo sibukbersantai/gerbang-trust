@@ -126,6 +126,22 @@ public actor GerbangService {
         return device.events.filter { $0.sequence > cursor }
     }
 
+    /// Extends a device's access by the configured lifetime. The device must prove it still
+    /// holds its key, so a copied token can't keep itself alive.
+    public func renew(device id: String, _ request: GerbangAPI.RenewRequest) throws -> GerbangAPI.RenewResponse {
+        let device = try activeDevice(id)
+        let at = Date(timeIntervalSince1970: TimeInterval(request.at))
+        guard abs(at.timeIntervalSince(now())) <= 300 else { throw ServiceError.clockSkew }
+        guard let signature = Data(base64Encoded: request.signature),
+              Secrets.verify(signature: signature, message: GerbangAPI.RenewRequest.message(deviceID: id, at: request.at),
+                             publicKey: device.publicKey) else { throw ServiceError.badSignature }
+        let expires = now().addingTimeInterval(config.deviceLifetime)
+        state.devices[id]?.expiresAt = expires
+        log("device \(id) of \(device.user) renewed")
+        try save()
+        return .init(expiresAt: Int64(expires.timeIntervalSince1970))
+    }
+
     public func answer(approval approvalID: String, fromDevice deviceID: String,
                        _ answer: GerbangAPI.ApprovalAnswer) throws -> GerbangAPI.ApprovalStatusResponse {
         let device = try activeDevice(deviceID)

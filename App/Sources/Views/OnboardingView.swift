@@ -188,6 +188,9 @@ enum OnboardingText {
         case .missingField, .unrecognised: return String(localized: "That isn't a Gerbang Trust setup code")
         case .badCode: return String(localized: "Check the setup code")
         case .expired: return String(localized: "This setup code has expired")
+        case .alreadyUsed: return String(localized: "This setup code was already used")
+        case .accountLocked: return String(localized: "Your account is locked")
+        case .cantReachServer: return String(localized: "Can't reach your organisation")
         }
     }
 
@@ -203,8 +206,12 @@ enum OnboardingText {
             return String(localized: "Update Gerbang Trust in the App Store, then scan the code again.")
         case .badCode:
             return String(localized: "Setup codes have 8 letters and numbers, like K7QD-2M9X.")
-        case .expired:
+        case .expired, .alreadyUsed:
             return String(localized: "Ask your IT team for a new setup code.")
+        case .accountLocked:
+            return String(localized: "Contact your IT team to unlock your account, then try again.")
+        case .cantReachServer(let host):
+            return String(localized: "Check your internet connection and try again. If it keeps failing, tell your IT team that \(host) isn't answering.")
         }
     }
 }

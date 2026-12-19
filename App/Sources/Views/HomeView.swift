@@ -3,6 +3,7 @@ import SwiftUI
 
 struct HomeView: View {
     @Environment(AppModel.self) private var model
+    @State private var confirmLeave = false
 
     var body: some View {
         NavigationStack {
@@ -48,26 +49,44 @@ struct HomeView: View {
                                                : LocalizedStringKey("Sample sites for this demo. On a company device, your IT team sets them."))
                 }
 
-                Section("Sign-in requests (demo)") {
-                    Button("Send a test sign-in request") { model.simulateSignIn() }
-                    if let request = model.pendingApproval {
-                        Text("The other screen shows **\(request.numberOnSignInScreen)**. Tap the same number here.")
-                            .font(.footnote)
+                if model.isDemo {
+                    Section("Sign-in requests (demo)") {
+                        Button("Send a test sign-in request") { model.simulateSignIn() }
+                        if let request = model.pendingApproval, request.numberOnSignInScreen != 0 {
+                            Text("The other screen shows **\(request.numberOnSignInScreen)**. Tap the same number here.")
+                                .font(.footnote)
+                        }
+                        if let outcome = model.lastOutcome {
+                            LabeledContent("Last request", value: Copy.result(outcome))
+                        }
+                        if !model.keyEnrolled {
+                            Button("Set up this device again") { model.reenroll() }
+                        }
                     }
-                    if let outcome = model.lastOutcome {
-                        LabeledContent("Last request", value: Copy.result(outcome))
-                    }
-                    if !model.keyEnrolled {
-                        Button("Set up this device again") { model.reenroll() }
-                    }
-                }
 
-                Section("IT team actions (demo)") {
-                    Button("Lock my account", role: .destructive) { model.simulateAdmin(.identityLocked) }
-                    Button("Unlock my account") { model.simulateAdmin(.identityUnlocked) }
-                    Button("Remove this device's access", role: .destructive) { model.simulateAdmin(.deviceRevoked) }
-                    Button("Sign me out remotely") { model.simulateAdmin(.sessionRevoked) }
-                    Button("Reset setup on this device", role: .destructive) { model.resetEnrollment() }
+                    Section("IT team actions (demo)") {
+                        Button("Lock my account", role: .destructive) { model.simulateAdmin(.identityLocked) }
+                        Button("Unlock my account") { model.simulateAdmin(.identityUnlocked) }
+                        Button("Remove this device's access", role: .destructive) { model.simulateAdmin(.deviceRevoked) }
+                        Button("Sign me out remotely") { model.simulateAdmin(.sessionRevoked) }
+                        Button("Reset setup on this device", role: .destructive) { model.resetEnrollment() }
+                    }
+                } else {
+                    Section {
+                        if let outcome = model.lastOutcome {
+                            LabeledContent("Last request", value: Copy.result(outcome))
+                        }
+                        Button("Leave this organisation", role: .destructive) { confirmLeave = true }
+                            .confirmationDialog("Leave this organisation?", isPresented: $confirmLeave, titleVisibility: .visible) {
+                                Button("Leave and remove work data", role: .destructive) { model.resetEnrollment() }
+                            } message: {
+                                Text("To come back, you'll need a new setup code from your IT team.")
+                            }
+                    } header: {
+                        Text("Sign-in requests")
+                    } footer: {
+                        Text("When you sign in somewhere that uses this device, the request appears here.")
+                    }
                 }
 
                 Section {

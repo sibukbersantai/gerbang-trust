@@ -253,6 +253,25 @@ final class KillSwitchServiceTests: XCTestCase {
     }
 }
 
+final class RenewalServiceTests: XCTestCase {
+    func testOnlyTheDeviceKeyCanRenew() async throws {
+        let clock = TestClock()
+        var config = makeConfig()
+        config.deviceLifetime = 3600
+        let service = try GerbangService(config: config, now: { clock.now })
+        var phone = try await enrollPhone(service)
+        clock.advance(3000)
+        var stolen = TestPhone()
+        stolen.deviceID = phone.deviceID
+        await expectError(.badSignature) { try await service.renew(device: phone.deviceID, try stolen.renewal(at: clock.now)) }
+        let renewed = try await service.renew(device: phone.deviceID, try phone.renewal(at: clock.now))
+        XCTAssertEqual(renewed.expiresAt, Int64(clock.now.timeIntervalSince1970) + 3600)
+        clock.advance(1000)
+        _ = try await service.device(forToken: phone.token)
+        phone.token = ""
+    }
+}
+
 final class PolicyAndStorageTests: XCTestCase {
     func testPolicyUpdateIsCheckedAndPushed() async throws {
         let service = try GerbangService(config: makeConfig())

@@ -26,6 +26,14 @@ struct TestPhone {
     }
 }
 
+extension TestPhone {
+    func renewal(at date: Date) throws -> GerbangAPI.RenewRequest {
+        let at = Int64(date.timeIntervalSince1970)
+        let signature = try key.signature(for: GerbangAPI.RenewRequest.message(deviceID: deviceID, at: at)).derRepresentation
+        return .init(at: at, signature: signature.base64EncodedString())
+    }
+}
+
 let adminToken = "admin-token-0123456789-abcdef"
 
 func makeConfig(file: URL? = nil) -> ServerConfig {

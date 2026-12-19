@@ -47,6 +47,14 @@ public enum GerbangRoutes {
             }
         }
 
+        router.post("/v1/device/renew") { request, _ in
+            try await respond {
+                let id = try await service.device(forToken: bearer(request))
+                let body = try await decode(GerbangAPI.RenewRequest.self, from: request)
+                return try json(try await service.renew(device: id, body))
+            }
+        }
+
         router.post("/v1/device/approvals/:id") { request, context in
             try await respond {
                 let device = try await service.device(forToken: bearer(request))

@@ -36,4 +36,18 @@ final class WireProtocolTests: XCTestCase {
             XCTAssertNotNil(type.sharedSignalsType, "\(type)")
         }
     }
+
+    func testSignedAnswerAndRenewalUseTheDeviceKey() throws {
+        struct EchoSigner: ApprovalSigner {
+            func sign(_ message: Data) throws -> Data { Data("sig:".utf8) + message }
+            var publicKey: Data { Data() }
+        }
+        let date = Date(timeIntervalSince1970: 1_800_000_000.9)
+        let yes = try GerbangAPI.ApprovalAnswer.signed(requestID: "a1", chosenNumber: 47, at: date, signer: EchoSigner())
+        XCTAssertEqual(Data(base64Encoded: yes.signature), Data("sig:v1|a1|47|1800000000|A".utf8))
+        let no = try GerbangAPI.ApprovalAnswer.signed(requestID: "a1", chosenNumber: nil, at: date, signer: EchoSigner())
+        XCTAssertEqual(Data(base64Encoded: no.signature), Data("sig:v1|a1|0|1800000000|D".utf8))
+        let renew = try GerbangAPI.RenewRequest.signed(deviceID: "d1", at: date, signer: EchoSigner())
+        XCTAssertEqual(Data(base64Encoded: renew.signature), Data("sig:v1|renew|d1|1800000000".utf8))
+    }
 }

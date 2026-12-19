@@ -42,7 +42,8 @@ final class EnrollmentTests: XCTestCase {
 
     func testEveryErrorHasWords() {
         let all: [EnrollmentError] = [.empty, .isOneTimePasswordQR, .isOrdinaryWebLink(host: "x.y"), .unsupportedVersion(9),
-                                      .missingField("v"), .badCode, .expired(t0), .unrecognised]
+                                      .missingField("v"), .badCode, .expired(t0), .unrecognised,
+                                      .alreadyUsed, .accountLocked, .cantReachServer(host: "x.y")]
         for e in all {
             XCTAssertFalse(e.title.isEmpty)
             XCTAssertFalse(e.remedy.isEmpty)

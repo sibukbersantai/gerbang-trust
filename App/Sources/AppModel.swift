@@ -51,6 +51,12 @@ final class AppModel {
     private var backend = DemoBackend()
     private var observers: [NSObjectProtocol] = []
 
+    // Server (nil while the app runs as a self-contained demo)
+    private(set) var serverLink: ServerLink?
+    private var eventTask: Task<Void, Never>?
+    /// True when nothing is connected to a real server: the demo sections show.
+    var isDemo: Bool { serverLink == nil }
+
     init() {
         let (compiled, problem, managed) = AppModel.loadPolicy()
         policy = compiled
@@ -68,8 +74,13 @@ final class AppModel {
             usingHardwareKey = false
         }
         isLocked = enrollment.isActive(now: Date()) && compiled.appLock.shouldLock(backgroundedAt: nil, now: Date())
+        serverLink = ServerLink.load()
         log("app started, posture \(posture.level) score \(posture.score), policy \(managed ? "managed" : "sample")")
         watchDevice()
+        if serverLink != nil {
+            startEventLoop()
+            Task { await refreshServerPolicy() }
+        }
     }
 
     // MARK: Policy
@@ -80,13 +91,15 @@ final class AppModel {
         var data: Data?
         if let string = managedDict?["policy"] as? String { data = Data(string.utf8) }
         if let raw = managedDict?["policy"] as? Data { data = raw }
-        let (compiled, problem) = PolicyDocument.resolve(managed: data, fallback: .sample)
-        return (compiled, problem, data != nil && problem == nil)
+        // Order: MDM's policy, then the one the organisation's server sent, then the bundled sample.
+        let serverPolicy = ServerLink.savedPolicy.flatMap { try? PolicyDocument.decode($0).get() }
+        let (compiled, problem) = PolicyDocument.resolve(managed: data, fallback: serverPolicy ?? .sample)
+        return (compiled, problem, (data != nil && problem == nil) || serverPolicy != nil)
     }
 
-    private func reloadPolicy() {
+    private func reloadPolicy(force: Bool = false) {
         let (compiled, problem, managed) = AppModel.loadPolicy()
-        guard managed != policyIsManaged || problem != policyProblem || compiled.organisation != policy.organisation else { return }
+        guard force || managed != policyIsManaged || problem != policyProblem || compiled.organisation != policy.organisation else { return }
         policy = compiled
         policyProblem = problem
         policyIsManaged = managed
@@ -105,6 +118,10 @@ final class AppModel {
             enrollmentError = nil
             setEnrollment(.pendingApproval(organisation: payload.organisation, requestedAt: Date()))
             log("enrolment requested for \(payload.organisation)")
+            if !AppModel.isDemoOrganisation(payload.organisation) {
+                Task { await enrollWithServer(payload) }
+                return
+            }
             Task {
                 // Demo: the org's policy auto-approves after a short wait. In production this
                 // is a push from the server, or an admin approving in the console.
@@ -129,11 +146,28 @@ final class AppModel {
     func renewEnrollment() async {
         guard case .enrolled(let org, let id, _) = enrollment else { return }
         guard await authenticate(reason: String(localized: "Renew access on this device")) else { return }
+        if let link = serverLink {
+            do {
+                let signer = self.signer
+                let request = try await Task.detached {
+                    try GerbangAPI.RenewRequest.signed(deviceID: link.deviceID, at: Date(), signer: signer)
+                }.value
+                let reply = try await link.client.renew(request)
+                setEnrollment(.enrolled(organisation: org, deviceID: id,
+                                        expiresAt: Date(timeIntervalSince1970: TimeInterval(reply.expiresAt))))
+                log("enrolment renewed with the server")
+            } catch {
+                notice = String(localized: "Couldn't renew access. Check your connection and try again.")
+                log("renewal failed: \(error)")
+            }
+            return
+        }
         setEnrollment(.enrolled(organisation: org, deviceID: id, expiresAt: Date().addingTimeInterval(90 * 24 * 3600)))
         log("enrolment renewed")
     }
 
     func resetEnrollment() {
+        endServerLink()
         setEnrollment(.notEnrolled)
         closeBrowser()
     }
@@ -345,6 +379,10 @@ final class AppModel {
         guard let request = pendingApproval else { return }
         pendingApproval = nil
         let signer = self.signer
+        if let link = serverLink {
+            await answerOnServer(request, chosenNumber: chosenNumber, link: link)
+            return
+        }
         do {
             // Signing waits for Face ID, so keep it off the main thread.
             let (outcome, signed) = try await Task.detached {
@@ -383,6 +421,163 @@ final class AppModel {
         if kind == .identityUnlocked, session.identity == .active, !session.deviceRevoked {
             notice = String(localized: "Your account is unlocked. Sign in again to continue.")
         }
+    }
+
+    // MARK: Server
+
+    static func isDemoOrganisation(_ organisation: String) -> Bool {
+        organisation == PolicyDocument.sample.organisation
+            || ProcessInfo.processInfo.environment["GERBANG_DEMO"] != nil
+            || ProcessInfo.processInfo.environment["GERBANG_UITEST"] == "1"
+    }
+
+    /// Registers this phone's device key with the organisation's server using the setup code.
+    private func enrollWithServer(_ payload: EnrollmentPayload) async {
+        guard let base = GerbangClient.baseURL(for: payload.organisation) else {
+            failEnrollment(.cantReachServer(host: payload.organisation))
+            return
+        }
+        // A fresh key for every enrolment: nothing from an earlier setup carries over.
+        let newSigner: ApprovalSigner
+        let hardware: Bool
+        if SecureEnclaveSigner.isAvailable {
+            SecureEnclaveSigner.destroy()
+            guard let key = try? SecureEnclaveSigner() else {
+                failEnrollment(.cantReachServer(host: payload.organisation))
+                return
+            }
+            newSigner = key
+            hardware = true
+        } else {
+            newSigner = SoftwareSigner()
+            hardware = false
+        }
+        let request = GerbangAPI.EnrollRequest(code: payload.code,
+                                               publicKey: newSigner.publicKey.base64EncodedString(),
+                                               deviceName: UIDevice.current.name,
+                                               platform: "\(UIDevice.current.systemName) \(UIDevice.current.systemVersion)")
+        do {
+            let reply = try await GerbangClient(baseURL: base).enroll(request)
+            signer = newSigner
+            usingHardwareKey = hardware
+            keyEnrolled = true
+            let link = ServerLink(organisation: reply.organisation, baseURL: base, deviceID: reply.deviceID,
+                                  token: reply.deviceToken, cursor: 0)
+            serverLink = link
+            ServerLink.save(link)
+            ServerLink.savedPolicy = try? JSONEncoder().encode(reply.policy)
+            reloadPolicy(force: true)
+            setEnrollment(.enrolled(organisation: reply.organisation, deviceID: reply.deviceID,
+                                    expiresAt: Date(timeIntervalSince1970: TimeInterval(reply.expiresAt))))
+            lastStrongAuth = Date()
+            log("device enrolled with \(reply.organisation) as \(reply.deviceID.prefix(8))")
+            startEventLoop()
+        } catch GerbangClient.Failure.server(_, let body) {
+            switch body.error {
+            case "setup_code_used": failEnrollment(.alreadyUsed)
+            case "setup_code_expired": failEnrollment(.expired(Date()))
+            case "account_locked": failEnrollment(.accountLocked)
+            case "setup_code_unknown": failEnrollment(.badCode)
+            default: failEnrollment(.cantReachServer(host: payload.organisation))
+            }
+        } catch {
+            failEnrollment(.cantReachServer(host: payload.organisation))
+        }
+    }
+
+    private func failEnrollment(_ error: EnrollmentError) {
+        setEnrollment(.notEnrolled)
+        enrollmentError = error
+        log("enrolment failed: \(error)")
+    }
+
+    /// Listens for the server's events: sign-in requests, policy changes and the kill switch.
+    private func startEventLoop() {
+        guard eventTask == nil, serverLink != nil else { return }
+        eventTask = Task { [weak self] in
+            var delay = 1.0
+            while !Task.isCancelled {
+                guard let link = self?.serverLink else { return }
+                do {
+                    let events = try await link.client.events(after: link.cursor, wait: 25)
+                    delay = 1
+                    for event in events { self?.handle(serverEvent: event) }
+                } catch GerbangClient.Failure.server(let status, _) where status == 401 {
+                    // The token no longer works (access ended). Keep the screen, stop listening.
+                    self?.log("server refused this device's token")
+                    self?.eventTask = nil
+                    return
+                } catch {
+                    try? await Task.sleep(for: .seconds(delay))
+                    delay = min(delay * 2, 60)
+                }
+            }
+        }
+    }
+
+    private func handle(serverEvent event: GerbangAPI.DeviceEvent) {
+        guard var link = serverLink, event.sequence > link.cursor else { return }
+        link.cursor = event.sequence
+        serverLink = link
+        ServerLink.save(link)
+
+        if let revocation = event.revocation {
+            log("server event #\(event.sequence): \(revocation.kind)")
+            apply(session.apply(revocation))
+            if revocation.kind == .identityUnlocked, session.identity == .active, !session.deviceRevoked {
+                notice = String(localized: "Your account is unlocked. Sign in again to continue.")
+            }
+            if revocation.kind == .deviceRevoked { endServerLink() }
+            return
+        }
+        switch event.type {
+        case .approvalRequested:
+            guard let request = event.approvalRequest, !request.isExpired(at: Date()), identity == .active else { return }
+            pendingApproval = request
+            log("sign-in request \(request.id.prefix(8)) for \(request.application)")
+        case .approvalResolved:
+            if pendingApproval?.id == event.approvalID { pendingApproval = nil }
+        case .policyChanged:
+            Task { await refreshServerPolicy() }
+        default:
+            break
+        }
+    }
+
+    private func refreshServerPolicy() async {
+        guard let link = serverLink, let document = try? await link.client.policy() else { return }
+        ServerLink.savedPolicy = try? JSONEncoder().encode(document)
+        reloadPolicy(force: true)
+    }
+
+    /// The phone doesn't know the right number. It signs the pick and the server judges it.
+    private func answerOnServer(_ request: ApprovalRequest, chosenNumber: Int?, link: ServerLink) async {
+        let signer = self.signer
+        do {
+            let answer = try await Task.detached {
+                try GerbangAPI.ApprovalAnswer.signed(requestID: request.id, chosenNumber: chosenNumber, at: Date(), signer: signer)
+            }.value
+            let reply = try await link.client.answer(request.id, answer)
+            switch reply.status {
+            case .approved: lastOutcome = .approved; lastStrongAuth = Date()
+            case .wrongNumber: lastOutcome = .wrongNumber
+            case .expired: lastOutcome = .expired
+            case .blockedTooManyRequests, .blockedAccountLocked: lastOutcome = .blockedAsFatigueAttack
+            case .denied, .pending: lastOutcome = .deniedByUser
+            }
+            log("sign-in \(request.id.prefix(8)): \(reply.status.rawValue)")
+        } catch {
+            notice = String(localized: "Couldn't send your answer. Check your connection and try again.")
+            log("answer for \(request.id.prefix(8)) not sent: \(error)")
+        }
+    }
+
+    private func endServerLink() {
+        eventTask?.cancel()
+        eventTask = nil
+        serverLink = nil
+        ServerLink.save(nil)
+        reloadPolicy(force: true)
     }
 
     // MARK: Demo hooks (CI screenshots)

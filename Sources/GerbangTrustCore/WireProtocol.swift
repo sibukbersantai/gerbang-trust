@@ -231,12 +231,46 @@ public enum GerbangAPI {
                       signature: signed.signature.base64EncodedString())
         }
 
+        /// Builds and signs an answer. `chosenNumber` nil means "No, it wasn't me".
+        /// The phone doesn't know the right number, so it can't judge the pick: the server does.
+        public static func signed(requestID: String, chosenNumber: Int?, at date: Date,
+                                  signer: ApprovalSigner) throws -> ApprovalAnswer {
+            var answer = ApprovalAnswer(chosenNumber: chosenNumber ?? 0, approved: chosenNumber != nil,
+                                        decidedAt: Int64(date.timeIntervalSince1970.rounded(.down)), signature: "")
+            answer.signature = try signer.sign(answer.signedMessage(requestID: requestID)).base64EncodedString()
+            return answer
+        }
+
         /// The exact bytes the phone signed.
         public func signedMessage(requestID: String) -> Data {
             SignedApproval.message(requestID: requestID, chosenNumber: chosenNumber,
                                    decidedAt: Date(timeIntervalSince1970: TimeInterval(decidedAt)),
                                    approved: approved)
         }
+    }
+
+    /// Extends this device's access. Signed with the device key, so a copied token alone can't renew.
+    public struct RenewRequest: Codable, Equatable, Sendable {
+        public var at: Int64
+        public var signature: String
+        public init(at: Int64, signature: String) {
+            self.at = at
+            self.signature = signature
+        }
+
+        public static func message(deviceID: String, at: Int64) -> Data {
+            Data("v1|renew|\(deviceID)|\(at)".utf8)
+        }
+
+        public static func signed(deviceID: String, at date: Date, signer: ApprovalSigner) throws -> RenewRequest {
+            let at = Int64(date.timeIntervalSince1970.rounded(.down))
+            return RenewRequest(at: at, signature: try signer.sign(message(deviceID: deviceID, at: at)).base64EncodedString())
+        }
+    }
+
+    public struct RenewResponse: Codable, Equatable, Sendable {
+        public var expiresAt: Int64
+        public init(expiresAt: Int64) { self.expiresAt = expiresAt }
     }
 
     // MARK: Admin views

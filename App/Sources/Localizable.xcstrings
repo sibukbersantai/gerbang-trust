@@ -121,6 +121,16 @@
         }
       }
     },
+    "Can't reach your organisation": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "組織のサーバーに接続できません"
+          }
+        }
+      }
+    },
     "Cancel": {
       "localizations": {
         "ja": {
@@ -137,6 +147,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "セットアップコードを確認してください"
+          }
+        }
+      }
+    },
+    "Check your internet connection and try again. If it keeps failing, tell your IT team that %@ isn't answering.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "インターネット接続を確認して、もう一度お試しください。それでも失敗する場合は、%@ が応答しないことをIT部門に伝えてください。"
           }
         }
       }
@@ -181,6 +201,16 @@
         }
       }
     },
+    "Contact your IT team to unlock your account, then try again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "IT部門にアカウントのロック解除を依頼してから、もう一度お試しください。"
+          }
+        }
+      }
+    },
     "Contact your IT team. Work sites stay closed on this device.": {
       "localizations": {
         "ja": {
@@ -207,6 +237,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "このサイトではコピーできません。"
+          }
+        }
+      }
+    },
+    "Couldn't renew access. Check your connection and try again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アクセスを更新できませんでした。接続を確認して、もう一度お試しください。"
+          }
+        }
+      }
+    },
+    "Couldn't send your answer. Check your connection and try again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回答を送信できませんでした。接続を確認して、もう一度お試しください。"
           }
         }
       }
@@ -387,6 +437,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "直近の要求"
+          }
+        }
+      }
+    },
+    "Leave and remove work data": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "離れて業務データを削除"
+          }
+        }
+      }
+    },
+    "Leave this organisation": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この組織から離れる"
+          }
+        }
+      }
+    },
+    "Leave this organisation?": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この組織から離れますか？"
           }
         }
       }
@@ -741,6 +821,16 @@
         }
       }
     },
+    "Sign-in requests": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サインインのリクエスト"
+          }
+        }
+      }
+    },
     "Sign-in requests (demo)": {
       "localizations": {
         "ja": {
@@ -991,6 +1081,16 @@
         }
       }
     },
+    "This setup code was already used": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この設定コードは使用済みです"
+          }
+        }
+      }
+    },
     "This site closed because this device no longer meets its security rules.": {
       "localizations": {
         "ja": {
@@ -1027,6 +1127,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "このサイトはどのデバイスでも開けます。"
+          }
+        }
+      }
+    },
+    "To come back, you'll need a new setup code from your IT team.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "戻るには、IT部門から新しい設定コードをもらう必要があります。"
           }
         }
       }
@@ -1167,6 +1277,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "できること"
+          }
+        }
+      }
+    },
+    "When you sign in somewhere that uses this device, the request appears here.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このデバイスを使うサービスにサインインすると、ここにリクエストが表示されます。"
           }
         }
       }

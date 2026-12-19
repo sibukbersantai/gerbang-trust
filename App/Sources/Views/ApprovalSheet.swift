@@ -12,6 +12,8 @@ struct ApprovalSheet: View {
         VStack(spacing: 20) {
             Image(systemName: "person.badge.shield.checkmark").font(.system(size: 44))
             Text("Is this you signing in?").font(.title2.bold())
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
             VStack(spacing: 4) {
                 Text(request.application)
                 if let location = request.approximateLocation {
@@ -19,6 +21,7 @@ struct ApprovalSheet: View {
                 }
             }
             Text("Tap the number shown on the screen where you're signing in.").font(.subheadline).multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
 
             HStack(spacing: 16) {
                 ForEach(request.options, id: \.self) { number in
@@ -54,7 +57,8 @@ struct ApprovalSheet: View {
             }
         }
         #endif
-        .presentationDetents([.medium])
+        // Tall enough for longer languages (Japanese wraps to two lines).
+        .presentationDetents([.fraction(0.62), .large])
     }
 
     private func respond(_ number: Int?) {

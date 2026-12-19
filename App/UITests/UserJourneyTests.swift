@@ -167,18 +167,18 @@ final class UserJourneyTests: XCTestCase {
         let right = sendRequest(send)
         snap("request-shown")
         app.buttons["Number \(right)"].tap()
-        wait(text("Approved"))
+        scrollTo(wait(text("Approved")))
         snap("approved")
 
         let correct = sendRequest(send)
         let wrong = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Number ' AND label != %@", "Number \(correct)")).firstMatch
         wrong.tap()
-        wait(text("Declined: the number didn't match"))
+        scrollTo(wait(text("Declined: the number didn't match")))
         snap("wrong-number-declined")
 
         _ = sendRequest(send)
         app.buttons["No, it wasn't me"].tap()
-        wait(text("Declined by you"))
+        scrollTo(wait(text("Declined by you")))
         snap("declined-by-user")
 
         // More requests in a few minutes: the app blocks them. Tap until the block shows (at most 3 more).

@@ -25,6 +25,48 @@ Gerbang Trust builds the mobile half of where that roadmap points:
 | Copy protection | JavaScript only | Native edit-menu blocking + injected script + clipboard clearing (three layers) |
 | Evidence | Server logs | **On-device hash-chained audit log**; editing or deleting an entry is detectable |
 
+## v2: rebuilt from a teardown of the incumbent's public docs
+
+[docs/TEARDOWN.md](docs/TEARDOWN.md) walks through every documented flow of the incumbent's mobile apps (setup, sign-in, OTP app,
+admin policy, error messages, FAQ limits) and names the friction. v2 answers each one:
+
+| Their documented flow | Gerbang Trust v2 |
+| --- | --- |
+| Setup needs a PC portal, a QR, then waiting for an admin | **Phone-only enrolment**: scan a QR, open a `gerbang://` or universal link, or type an 8-character code; policy can auto-approve; the waiting screen continues by itself |
+| Wrong QR → "authseed not found", "version x is expected" | **Typed, versioned setup codes**: a wrong QR says what it is ("that's a one-time password QR") and where the right one is |
+| Camera-less devices need a separate procedure | Typing the code is a first-class path |
+| Some updates force reinstall + re-authentication | Enrolment state lives in the Keychain (this device only) and survives updates; renewal is offered **before** expiry |
+| Policy assigned per device by hand, 10 bookmarks max | **MDM Managed App Configuration** (`com.apple.configuration.managed` → `policy` JSON), validated, safe fallback, live reload; no bookmark cap |
+| Copy control = disabling long-press, so text selection breaks | Selection, zoom and **find on page** stay; only taking text out is blocked |
+| Separate app PIN, plus a "forgot PIN" FAQ | **Face ID / passcode app lock** with a grace period, plus an app-switcher privacy cover |
+| "Please check your access condition" | **"Why is this blocked?"** sheet: the rule, the device finding, what to do |
+| Japanese-first product | **Full Japanese UI** (String Catalog, 116 strings) |
+
+Screenshots from the iPhone 17 Pro simulator, run by CI, are in [`screenshots/`](screenshots/) (English and Japanese).
+
+### Managed configuration example
+
+Push this as the `policy` key (string) of the app's managed configuration. Field names match `PolicyDocument`:
+
+```json
+{
+  "version": 1,
+  "organisation": "corp.example",
+  "rules": [
+    { "pattern": "*.corp.example", "minimumTrust": "limited", "maxAuthAgeSeconds": null,
+      "content": { "copy": false, "download": false, "preview": true, "print": false, "screenCapture": false } },
+    { "pattern": "payroll.corp.example", "minimumTrust": "trusted", "maxAuthAgeSeconds": 300,
+      "content": { "copy": false, "download": false, "preview": true, "print": false, "screenCapture": false } }
+  ],
+  "baseline": { "minimumOS": "17.6", "requirePasscode": true, "requireSecureEnclave": true, "maxSignalAgeSeconds": 900 },
+  "workspace": [ { "title": "Intranet", "url": "https://intranet.corp.example/" } ],
+  "appLock": { "required": true, "graceSeconds": 60 },
+  "clearClipboardOnBackground": true,
+  "allowCamera": false,
+  "allowLocation": false
+}
+```
+
 ## Architecture
 
 ```
@@ -32,6 +74,8 @@ GerbangTrustCore (Swift package, Foundation only, unit-tested)
 ├─ Posture.swift        signals → PostureAssessment (level, score, findings)
 ├─ Policy.swift         DomainPattern, ContentPolicy, AccessRule, PolicyEngine (default deny)
 ├─ SessionGuard.swift   continuous access evaluation + revocation events (kill switch)
+├─ Enrollment.swift     setup QR / link / typed-code parsing, enrolment state, renewal
+├─ PolicyDocument.swift MDM policy JSON → validated engine, baseline, workspace, app lock
 ├─ Approval.swift       number matching, fatigue guard, signed approvals (ApprovalSigner protocol)
 └─ AuditLog.swift       hash-chained log with injected hash function
 
@@ -64,9 +108,9 @@ the page hide → "Simulate a sign-in" and pick the number shown → tap it four
 
 ## What is and isn't tested
 
-- **Not compiled yet.** This was written in an environment with no Swift toolchain. `swift test` and the Xcode build have not been run.
-  CI for both is in `.github/workflows/ci.yml`. Expect a few small compile fixes on first build.
-- Core tests (26 cases) cover posture levels and scores, domain matching, rule specificity, step-up timing, live tightening,
+- **Built and run in CI (19 Dec 2026):** `swift test` passes all core tests (39 in v2) on Linux (Swift 6.0) and macOS (Xcode 16.4);
+  the app builds and runs on an iPhone 17 Pro simulator. Screenshots are in `screenshots/`. CI is in `.github/workflows/ci.yml`.
+- Core tests (39 cases) cover posture levels and scores, domain matching, rule specificity, step-up timing, live tightening,
   replay-proof revocation, number-matching generation, signed approval messages, fatigue blocking and audit-chain tamper detection.
 - Needs a real device: Secure Enclave signing, Face ID, `sceneCaptureState`, jailbreak heuristics.
 - Needs a server that doesn't exist here: passkey sign-in (`PasskeySignIn.swift` is written but not wired in), verifying approval
@@ -88,7 +132,7 @@ and what a human still has to verify.
 
 ## Next steps
 
-1. Build and test on a device; fix compile issues.
+1. Test on a real iPhone (Secure Enclave, Face ID, screen-recording detection).
 2. App Attest assertions on each posture report, verified server-side.
 3. Wire passkey sign-in to a test relying party.
 4. Mesh-network-style per-app tunnel (Network Extension) gated by the same posture engine.
@@ -101,4 +145,4 @@ and what a human still has to verify.
 Gerbang Trust adalah project portofolio iOS (SwiftUI) yang melanjutkan arah roadmap vendor keamanan identitas di Jepang:
 cek kondisi perangkat secara terus-menerus, approval login dengan pencocokan angka yang ditandatangani kunci Secure Enclave,
 blokir otomatis serangan push-bombing, kill switch saat ID dikunci, dan preview lampiran tanpa download.
-Logika inti ada di paket Swift yang bisa dites tanpa iPhone. Kode belum pernah dikompilasi; jalankan `swift test` dan build Xcode di Mac.
+Logika inti ada di paket Swift yang bisa dites tanpa iPhone. 26 tes lolos dan app sudah berjalan di simulator iPhone lewat CI; lihat folder `screenshots/`.

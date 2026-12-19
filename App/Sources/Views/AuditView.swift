@@ -6,7 +6,7 @@ struct AuditView: View {
     var body: some View {
         List {
             Section {
-                Label(model.auditChainIntact ? "Hash chain intact" : "Hash chain broken",
+                Label(model.auditChainIntact ? "This log hasn't been changed" : "This log was changed after it was written",
                       systemImage: model.auditChainIntact ? "checkmark.seal" : "xmark.seal")
                     .foregroundStyle(model.auditChainIntact ? .green : .red)
             }
@@ -20,6 +20,6 @@ struct AuditView: View {
                 }
             }
         }
-        .navigationTitle("Audit log")
+        .navigationTitle("Activity log")
     }
 }

@@ -27,7 +27,16 @@ public enum SessionAction: Equatable, Sendable {
     /// Keep the page but switch to this content policy right away (tighter or looser).
     case applyPolicy(ContentPolicy)
     /// End the session. `wipe` means delete cookies, cached files and the device key.
-    case terminate(wipe: Bool, reason: String)
+    case terminate(wipe: Bool, reason: TerminationReason)
+}
+
+/// Why a session ended. The app turns each case into localized words.
+public enum TerminationReason: Equatable, Sendable {
+    case accountLocked
+    case deviceRemoved
+    case signedOutRemotely
+    case needsIdentityCheck
+    case siteNoLongerAllowed
 }
 
 /// Continuous access evaluation for an open session. Feed it posture changes
@@ -50,7 +59,7 @@ public struct SessionGuard: Sendable {
         switch event.kind {
         case .identityLocked:
             identity = .locked
-            return .terminate(wipe: true, reason: "Your account was locked by your administrator.")
+            return .terminate(wipe: true, reason: .accountLocked)
         case .identityUnlocked:
             // Unlocking never revives a revoked device, and never reopens a session by itself:
             // the user signs in again.
@@ -58,9 +67,9 @@ public struct SessionGuard: Sendable {
             return .keep
         case .deviceRevoked:
             deviceRevoked = true
-            return .terminate(wipe: true, reason: "This device's access was revoked.")
+            return .terminate(wipe: true, reason: .deviceRemoved)
         case .sessionRevoked:
-            return .terminate(wipe: false, reason: "This session was signed out remotely.")
+            return .terminate(wipe: false, reason: .signedOutRemotely)
         }
     }
 
@@ -74,11 +83,11 @@ public struct SessionGuard: Sendable {
             currentPolicy = policy
             return .applyPolicy(policy)
         case .stepUp:
-            return .terminate(wipe: false, reason: "Please confirm it's you to continue.")
+            return .terminate(wipe: false, reason: .needsIdentityCheck)
         case .deny(let reason):
             let wipe: Bool
             if case .identityLocked = reason { wipe = true } else { wipe = false }
-            return .terminate(wipe: wipe, reason: "Access to this site is no longer allowed on this device.")
+            return .terminate(wipe: wipe, reason: wipe ? .accountLocked : .siteNoLongerAllowed)
         }
     }
 }

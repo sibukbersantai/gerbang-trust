@@ -91,9 +91,16 @@ final class AppModel {
         return policy
     }
 
+    /// Checks the policy before the browser opens, so a blocked site gets its real reason
+    /// on the home screen instead of an empty browser.
     func open(_ url: URL) {
         banner = nil
-        openURL = url
+        guard let host = url.host else { return }
+        switch decide(host: host) {
+        case .allow: openURL = url
+        case .stepUp: stepUpHost = host
+        case .deny(let reason): banner = BrowserEvent.describe(reason)
+        }
     }
 
     func closeBrowser() { openURL = nil }
@@ -137,7 +144,12 @@ final class AppModel {
 
     private func reevaluateOpenPage() {
         guard let host = openURL?.host else { return }
-        apply(session.reevaluate(engine: engine, context: context(for: host)))
+        let action = session.reevaluate(engine: engine, context: context(for: host))
+        apply(action)
+        // Show the specific reason (for example "update iOS") rather than a generic one.
+        if case .terminate = action, case .deny(let reason) = engine.decide(context(for: host)) {
+            banner = BrowserEvent.describe(reason)
+        }
     }
 
     private func apply(_ action: SessionAction) {

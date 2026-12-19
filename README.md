@@ -64,8 +64,9 @@ the page hide → "Simulate a sign-in" and pick the number shown → tap it four
 
 ## What is and isn't tested
 
-- **Not compiled yet.** This was written in an environment with no Swift toolchain. `swift test` and the Xcode build have not been run.
-  CI for both is in `.github/workflows/ci.yml`. Expect a few small compile fixes on first build.
+- **Built and run in CI (19 Dec 2026):** `swift test` passes all 26 core tests on Linux (Swift 6.0) and macOS (Xcode 16.4);
+  the app builds and runs on an iPhone 17 Pro simulator. Screenshots are in `screenshots/` (home, number-matching approval,
+  allowed site, blocked site, Face ID step-up). CI is in `.github/workflows/ci.yml`.
 - Core tests (26 cases) cover posture levels and scores, domain matching, rule specificity, step-up timing, live tightening,
   replay-proof revocation, number-matching generation, signed approval messages, fatigue blocking and audit-chain tamper detection.
 - Needs a real device: Secure Enclave signing, Face ID, `sceneCaptureState`, jailbreak heuristics.
@@ -88,7 +89,7 @@ and what a human still has to verify.
 
 ## Next steps
 
-1. Build and test on a device; fix compile issues.
+1. Test on a real iPhone (Secure Enclave, Face ID, screen-recording detection).
 2. App Attest assertions on each posture report, verified server-side.
 3. Wire passkey sign-in to a test relying party.
 4. Mesh-network-style per-app tunnel (Network Extension) gated by the same posture engine.
@@ -101,4 +102,4 @@ and what a human still has to verify.
 Gerbang Trust adalah project portofolio iOS (SwiftUI) yang melanjutkan arah roadmap vendor keamanan identitas di Jepang:
 cek kondisi perangkat secara terus-menerus, approval login dengan pencocokan angka yang ditandatangani kunci Secure Enclave,
 blokir otomatis serangan push-bombing, kill switch saat ID dikunci, dan preview lampiran tanpa download.
-Logika inti ada di paket Swift yang bisa dites tanpa iPhone. Kode belum pernah dikompilasi; jalankan `swift test` dan build Xcode di Mac.
+Logika inti ada di paket Swift yang bisa dites tanpa iPhone. 26 tes lolos dan app sudah berjalan di simulator iPhone lewat CI; lihat folder `screenshots/`.

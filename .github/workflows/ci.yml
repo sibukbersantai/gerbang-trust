@@ -14,6 +14,8 @@ jobs:
 
   ios-simulator:
     runs-on: macos-15
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - run: xcodebuild -version && swift --version
@@ -47,16 +49,28 @@ jobs:
           xcrun simctl boot "$UDID" || true
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl install "$UDID" "$APP"
-          xcrun simctl launch "$UDID" dev.gerbang.trust
-          sleep 10
-          xcrun simctl io "$UDID" screenshot screenshots/1-home.png
-          xcrun simctl terminate "$UDID" dev.gerbang.trust
-          SIMCTL_CHILD_GERBANG_DEMO=approval xcrun simctl launch "$UDID" dev.gerbang.trust
-          sleep 10
-          xcrun simctl io "$UDID" screenshot screenshots/2-approval.png
+          shoot() {
+            SIMCTL_CHILD_GERBANG_DEMO="$2" xcrun simctl launch "$UDID" dev.gerbang.trust
+            sleep 15
+            xcrun simctl io "$UDID" screenshot "screenshots/$1.png"
+            xcrun simctl terminate "$UDID" dev.gerbang.trust || true
+          }
+          shoot 1-home none
+          shoot 2-approval approval
+          shoot 3-browser browser
+          shoot 4-blocked blocked
+          shoot 5-stepup stepup
           ls -l screenshots
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: simulator-screenshots
           path: screenshots/
+      - name: Publish screenshots to the screenshots branch
+        if: github.event_name == 'push'
+        run: |
+          cd screenshots
+          git init -q -b screenshots
+          git add .
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Simulator screenshots ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" screenshots

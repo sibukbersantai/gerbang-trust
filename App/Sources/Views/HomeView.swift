@@ -66,6 +66,13 @@ struct HomeView: View {
                                                   set: { if !$0 { model.closeBrowser() } })) {
                 BrowserScreen()
             }
+            .confirmationDialog("Confirm it's you to open \(model.stepUpHost ?? "this site")",
+                                isPresented: Binding(get: { model.stepUpHost != nil && model.openURL == nil },
+                                                     set: { if !$0 { model.cancelStepUp() } }),
+                                titleVisibility: .visible) {
+                Button("Use Face ID") { Task { await model.stepUp() } }
+                Button("Cancel", role: .cancel) { model.cancelStepUp() }
+            }
             .sheet(item: Binding(get: { model.pendingApproval }, set: { _ in })) { request in
                 ApprovalSheet(request: request)
                     .interactiveDismissDisabled()

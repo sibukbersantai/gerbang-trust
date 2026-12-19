@@ -25,9 +25,9 @@ struct BrowserScreen: View {
                 }
                 // iOS can't stop recording, so hide the content while it happens.
                 if !policy.allowScreenCapture && model.posture.findings.contains(.screenCaptured) {
-                    ContentUnavailableView("Hidden while the screen is recorded",
+                    ContentUnavailableView("Hidden while your screen is shared",
                                            systemImage: "eye.slash",
-                                           description: Text("Stop recording or mirroring to see this page."))
+                                           description: Text("Stop screen recording, mirroring or AirPlay to see this page."))
                         .background(.regularMaterial)
                 }
             }
@@ -45,7 +45,7 @@ struct BrowserScreen: View {
                         Text(controller.host ?? model.openURL?.host ?? "").font(.subheadline).lineLimit(1)
                     }
                     .accessibilityElement(children: .combine)
-                    .accessibilityLabel(policy.allowCopy ? Text("Copying allowed") : Text("View only"))
+                    .accessibilityLabel(policy.allowCopy ? Text("Copying allowed") : Text("View-only: copying is off"))
                 }
                 ToolbarItemGroup(placement: .bottomBar) {
                     Button { controller.goBack() } label: { Image(systemName: "chevron.backward") }
@@ -68,7 +68,7 @@ struct BrowserScreen: View {
                                 isPresented: Binding(get: { model.stepUpHost != nil },
                                                      set: { if !$0 { model.cancelStepUp() } }),
                                 titleVisibility: .visible) {
-                Button("Use Face ID") { Task { await model.stepUp() } }
+                Button(Copy.confirmButton) { Task { await model.stepUp() } }
                 Button("Cancel", role: .cancel) { model.cancelStepUp() }
             }
             .sheet(item: Binding(get: { model.blocked }, set: { if $0 == nil { model.dismissBlocked() } })) { explanation in

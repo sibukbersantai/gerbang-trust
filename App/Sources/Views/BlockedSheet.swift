@@ -28,7 +28,7 @@ struct BlockedSheet: View {
                     LabeledContent("Site", value: explanation.host)
                 }
             }
-            .navigationTitle("Why is this blocked?")
+            .navigationTitle("Why this site is blocked")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done", action: onClose) } }
         }

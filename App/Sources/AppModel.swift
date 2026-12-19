@@ -125,7 +125,7 @@ final class AppModel {
 
     func renewEnrollment() async {
         guard case .enrolled(let org, let id, _) = enrollment else { return }
-        guard await authenticate(reason: String(localized: "Confirm it's you to renew this device")) else { return }
+        guard await authenticate(reason: String(localized: "Renew access on this device")) else { return }
         setEnrollment(.enrolled(organisation: org, deviceID: id, expiresAt: Date().addingTimeInterval(90 * 24 * 3600)))
         log("enrolment renewed")
     }
@@ -162,7 +162,7 @@ final class AppModel {
     }
 
     func unlock() async {
-        if await authenticate(reason: String(localized: "Unlock Gerbang Trust")) {
+        if await authenticate(reason: String(localized: "Unlock to see your work sites")) {
             isLocked = false
             lastStrongAuth = Date()
             log("app unlocked")
@@ -250,7 +250,7 @@ final class AppModel {
         case .needsStepUp(let host):
             stepUpHost = host
         case .copyBlocked(let kind):
-            notice = String(localized: "Copying is turned off for this site.")
+            notice = String(localized: "Copying is off for this site.")
             log("copy blocked (\(kind))")
         case .downloaded(let name):
             log("downloaded \(name)")
@@ -260,7 +260,7 @@ final class AppModel {
     func stepUp() async {
         guard let host = stepUpHost else { return }
         stepUpHost = nil
-        if await authenticate(reason: String(localized: "Confirm it's you to open this site")) {
+        if await authenticate(reason: String(localized: "Confirm it's you to open \(host)")) {
             lastStrongAuth = Date()
             log("step-up passed")
             openURL = URL(string: "https://\(host)/")
@@ -289,11 +289,11 @@ final class AppModel {
         switch action {
         case .keep: break
         case .applyPolicy(let policy):
-            notice = policy.allowCopy ? nil : String(localized: "Protection raised: this page is now view-only.")
+            notice = policy.allowCopy ? nil : String(localized: "This page is now view-only. Copying and downloads are off.")
             log("policy changed: copy \(policy.allowCopy), download \(policy.allowDownload)")
         case .terminate(let wipe, let reason):
             openURL = nil
-            notice = reason
+            notice = Copy.ended(reason)
             sessionID = UUID()
             if wipe { wipeLocalData() }
             log("session ended: \(reason) wipe=\(wipe)")
@@ -318,11 +318,11 @@ final class AppModel {
     // MARK: Approvals
 
     func simulateSignIn() {
-        guard identity == .active else { notice = String(localized: "Account is locked; no approvals accepted."); return }
-        guard keyEnrolled else { notice = String(localized: "This device's key was wiped. Enrol it again first."); return }
+        guard identity == .active else { notice = String(localized: "Your account is locked, so sign-in requests are turned off."); return }
+        guard keyEnrolled else { notice = String(localized: "Set up this device again to approve sign-ins."); return }
         guard fatigue.admit(at: Date()) else {
             lastOutcome = .blockedAsFatigueAttack
-            notice = String(localized: "Several sign-in requests came in a few minutes. They were blocked automatically and your IT team was told.")
+            notice = String(localized: "Too many sign-in requests in a few minutes, so they were blocked. If you didn't start them, tell your IT team.")
             log("approval auto-blocked: possible MFA fatigue attack")
             return
         }
@@ -371,7 +371,7 @@ final class AppModel {
         log("admin event #\(event.sequence): \(kind)")
         apply(session.apply(event))
         if kind == .identityUnlocked, session.identity == .active, !session.deviceRevoked {
-            notice = String(localized: "Account unlocked. Sign in again to continue.")
+            notice = String(localized: "Your account is unlocked. Sign in again to continue.")
         }
     }
 
@@ -444,17 +444,17 @@ struct BlockExplanation: Identifiable, Equatable {
         switch reason {
         case .identityLocked:
             self.init(host: host, title: String(localized: "Your account is locked"),
-                      detail: String(localized: "Your IT team locked this account, so every site is closed on this phone."),
-                      fixes: [String(localized: "Contact your IT team.")])
+                      detail: String(localized: "Your IT team locked your account, so all work sites are closed."),
+                      fixes: [String(localized: "Contact your IT team to unlock it.")])
         case .notAllowlisted(let h):
-            self.init(host: host, title: String(localized: "\(h) isn't a work site"),
-                      detail: String(localized: "Only the sites your organisation lists can open here. Other sites stay out so work data can't leak to them."),
-                      fixes: [String(localized: "Open it in Safari if it's personal."),
-                              String(localized: "Ask your IT team to add it if you need it for work.")])
+            self.init(host: host, title: String(localized: "\(h) isn't on your work site list"),
+                      detail: String(localized: "Only sites your IT team approves open here. This keeps work data from reaching other sites."),
+                      fixes: [String(localized: "For personal use, open it in Safari."),
+                              String(localized: "For work, ask your IT team to add it.")])
         case .devicePosture(let required, let actual, let findings):
             self.init(host: host,
-                      title: String(localized: "\(host) needs a \(PostureText.name(required)) device"),
-                      detail: String(localized: "This phone is \(PostureText.name(actual)) right now."),
+                      title: String(localized: "This device doesn't meet the security rules for \(host)"),
+                      detail: Copy.requirement(required) + " " + String(localized: "This device is \(PostureText.name(actual)) right now."),
                       fixes: findings.compactMap(PostureText.fix(for:)))
         }
     }

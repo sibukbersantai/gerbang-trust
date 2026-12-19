@@ -11,14 +11,14 @@ struct ApprovalSheet: View {
     var body: some View {
         VStack(spacing: 20) {
             Image(systemName: "person.badge.shield.checkmark").font(.system(size: 44))
-            Text("Are you signing in?").font(.title2.bold())
+            Text("Is this you signing in?").font(.title2.bold())
             VStack(spacing: 4) {
                 Text(request.application)
                 if let location = request.approximateLocation {
                     Text("Near \(location)").foregroundStyle(.secondary)
                 }
             }
-            Text("Pick the number shown on that screen.").font(.subheadline)
+            Text("Tap the number shown on the screen where you're signing in.").font(.subheadline).multilineTextAlignment(.center)
 
             HStack(spacing: 16) {
                 ForEach(request.options, id: \.self) { number in
@@ -34,12 +34,12 @@ struct ApprovalSheet: View {
             }
             .disabled(working)
 
-            Button("It wasn't me", role: .destructive) { respond(nil) }
+            Button("No, it wasn't me", role: .destructive) { respond(nil) }
                 .disabled(working)
 
             TimelineView(.periodic(from: .now, by: 1)) { context in
                 let left = max(0, Int(request.lifetime - context.date.timeIntervalSince(request.createdAt)))
-                Text("Expires in \(left)s").font(.caption).foregroundStyle(.secondary)
+                Text("Expires in \(left) seconds").font(.caption).foregroundStyle(.secondary)
             }
         }
         .padding()

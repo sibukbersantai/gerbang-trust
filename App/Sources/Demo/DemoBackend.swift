@@ -6,7 +6,7 @@ import GerbangTrustCore
 struct DemoBackend {
     private var sequence: UInt64 = 0
 
-    func makeApprovalRequest(application: String = String(localized: "Mail on a new laptop"),
+    func makeApprovalRequest(application: String = String(localized: "Mail, on a new Mac"),
                              location: String = "Tokyo, JP", now: Date = Date()) -> ApprovalRequest {
         var rng = SystemRandomNumberGenerator()
         let (number, options) = NumberMatch.makeChallenge(optionCount: 3, using: &rng)

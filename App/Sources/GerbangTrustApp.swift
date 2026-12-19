@@ -70,13 +70,13 @@ struct LockView: View {
             Spacer()
             Image(systemName: "lock.shield.fill").font(.system(size: 64)).foregroundStyle(.tint)
             Text("Gerbang Trust is locked").font(.title2.bold())
-            Text("Your work stays hidden until you confirm it's you.")
+            Text("Your work sites stay hidden until you unlock.")
                 .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
             Spacer()
             Button {
                 Task { await model.unlock() }
             } label: {
-                Label("Unlock with Face ID", systemImage: "faceid").frame(maxWidth: .infinity)
+                Label(String(localized: "Unlock with \(Copy.unlockMethod)"), systemImage: "lock.open").frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
             .controlSize(.large)

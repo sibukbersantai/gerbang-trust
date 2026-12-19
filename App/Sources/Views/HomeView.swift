@@ -14,30 +14,21 @@ struct HomeView: View {
                         Button {
                             Task { await model.renewEnrollment() }
                         } label: {
-                            Label("This iPhone's access ends soon. Renew with Face ID.", systemImage: "clock.badge.exclamationmark")
+                            Label(renewalText, systemImage: "clock.badge.exclamationmark")
                         }
                     }
                 }
 
                 if model.policyProblem != nil {
                     Section {
-                        Label("Your IT policy couldn't be read, so safe defaults are in use.", systemImage: "exclamationmark.triangle")
+                        Label("Your IT team's settings couldn't be read, so the safest settings are in use.", systemImage: "exclamationmark.triangle")
                             .font(.subheadline)
                     }
                 }
 
-                if !model.posture.findings.isEmpty {
-                    Section("What to fix") {
-                        ForEach(model.posture.findings, id: \.self) { finding in
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(PostureText.title(finding)).font(.subheadline.weight(.semibold))
-                                if let fix = PostureText.fix(for: finding) {
-                                    Text(fix).font(.footnote).foregroundStyle(.secondary)
-                                }
-                            }
-                        }
-                    }
-                }
+                // Split what blocks access from what is only advice, so users know what matters.
+                findingSection("Needs your attention", findings: model.posture.findings.filter { $0.ceiling < .trusted })
+                findingSection("Recommended", findings: model.posture.findings.filter { $0.ceiling == .trusted })
 
                 if let notice = model.notice {
                     Section { Label(notice, systemImage: "exclamationmark.shield").font(.subheadline) }
@@ -53,34 +44,34 @@ struct HomeView: View {
                 } header: {
                     Text("Workspace")
                 } footer: {
-                    Text(model.policyIsManaged ? LocalizedStringKey("Sites and rules come from your IT team's device management.")
-                                               : LocalizedStringKey("Sample policy. On a managed iPhone, IT sets these through device management."))
+                    Text(model.policyIsManaged ? LocalizedStringKey("Your IT team manages these sites and their rules.")
+                                               : LocalizedStringKey("Sample sites for this demo. On a company device, your IT team sets them."))
                 }
 
-                Section("Sign-in approvals") {
-                    Button("Simulate a sign-in from a laptop") { model.simulateSignIn() }
+                Section("Sign-in requests (demo)") {
+                    Button("Send a test sign-in request") { model.simulateSignIn() }
                     if let request = model.pendingApproval {
-                        Text("The laptop's sign-in screen shows **\(request.numberOnSignInScreen)**. Pick it on the phone.")
+                        Text("The other screen shows **\(request.numberOnSignInScreen)**. Tap the same number here.")
                             .font(.footnote)
                     }
                     if let outcome = model.lastOutcome {
-                        LabeledContent("Last result", value: String(describing: outcome))
+                        LabeledContent("Last request", value: Copy.result(outcome))
                     }
                     if !model.keyEnrolled {
-                        Button("Enrol this device again") { model.reenroll() }
+                        Button("Set up this device again") { model.reenroll() }
                     }
                 }
 
-                Section("Admin console (simulated)") {
-                    Button("Lock my ID", role: .destructive) { model.simulateAdmin(.identityLocked) }
-                    Button("Unlock my ID") { model.simulateAdmin(.identityUnlocked) }
-                    Button("Revoke this device", role: .destructive) { model.simulateAdmin(.deviceRevoked) }
-                    Button("Sign out this session") { model.simulateAdmin(.sessionRevoked) }
-                    Button("Remove this iPhone from work", role: .destructive) { model.resetEnrollment() }
+                Section("IT team actions (demo)") {
+                    Button("Lock my account", role: .destructive) { model.simulateAdmin(.identityLocked) }
+                    Button("Unlock my account") { model.simulateAdmin(.identityUnlocked) }
+                    Button("Remove this device's access", role: .destructive) { model.simulateAdmin(.deviceRevoked) }
+                    Button("Sign me out remotely") { model.simulateAdmin(.sessionRevoked) }
+                    Button("Reset setup on this device", role: .destructive) { model.resetEnrollment() }
                 }
 
                 Section {
-                    NavigationLink("Audit log (\(model.audit.entries.count))") { AuditView() }
+                    NavigationLink("Activity log (\(model.audit.entries.count))") { AuditView() }
                 }
             }
             .navigationTitle("Gerbang Trust")
@@ -101,8 +92,33 @@ struct HomeView: View {
                                 isPresented: Binding(get: { model.stepUpHost != nil && model.openURL == nil },
                                                      set: { if !$0 { model.cancelStepUp() } }),
                                 titleVisibility: .visible) {
-                Button("Use Face ID") { Task { await model.stepUp() } }
+                Button(Copy.confirmButton) { Task { await model.stepUp() } }
                 Button("Cancel", role: .cancel) { model.cancelStepUp() }
+            }
+        }
+    }
+}
+
+extension HomeView {
+    private var renewalText: String {
+        if case .enrolled(_, _, let expiresAt) = model.enrollment {
+            return String(localized: "Access on this device ends \(expiresAt.formatted(date: .abbreviated, time: .omitted)). Tap to renew.")
+        }
+        return ""
+    }
+
+    @ViewBuilder
+    private func findingSection(_ title: LocalizedStringKey, findings: [PostureFinding]) -> some View {
+        if !findings.isEmpty {
+            Section(title) {
+                ForEach(findings, id: \.self) { finding in
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(PostureText.title(finding)).font(.subheadline.weight(.semibold))
+                        if let fix = PostureText.fix(for: finding) {
+                            Text(fix).font(.footnote).foregroundStyle(.secondary)
+                        }
+                    }
+                }
             }
         }
     }
@@ -131,14 +147,15 @@ struct PostureCard: View {
             }
             .frame(width: 64, height: 64)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text("Device score \(posture.score) out of 100"))
+            .accessibilityLabel(Text("Security score \(posture.score) out of 100"))
 
             VStack(alignment: .leading, spacing: 4) {
                 Text("This device is \(PostureText.name(posture.level))").font(.headline)
-                Text(hardwareKey ? LocalizedStringKey("Approvals are signed with a Secure Enclave key.")
-                                 : LocalizedStringKey("Simulator: approvals use a software key."))
-                    .font(.footnote).foregroundStyle(.secondary)
-                Text("Checked \(posture.evaluatedAt.formatted(date: .omitted, time: .shortened))")
+                Text(Copy.meaning(of: posture.level)).font(.footnote).foregroundStyle(.secondary)
+                Text(hardwareKey ? LocalizedStringKey("Sign-in approvals use this device's security chip.")
+                                 : LocalizedStringKey("Simulator: sign-in approvals use a test key."))
+                    .font(.caption).foregroundStyle(.secondary)
+                Text("Security score \(posture.score)/100 · Last checked \(posture.evaluatedAt.formatted(date: .omitted, time: .shortened))")
                     .font(.caption).foregroundStyle(.tertiary)
             }
         }

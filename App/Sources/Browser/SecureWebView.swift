@@ -121,7 +121,7 @@ struct SecureWebView: UIViewRepresentable {
             case "https": break
             default:
                 parent.onEvent(.contentBlocked(host: url.host ?? url.absoluteString,
-                                               message: String(localized: "Only secure (https) pages open here.")))
+                                               message: String(localized: "This link isn't secure (not https), so it can't open here.")))
                 return .cancel
             }
             guard let host = url.host else { return .cancel }
@@ -147,12 +147,12 @@ struct SecureWebView: UIViewRepresentable {
             if navigationResponse.canShowMIMEType {
                 if isWebPage || policy.allowInlinePreview { return .allow }
                 parent.onEvent(.contentBlocked(host: navigationResponse.response.url?.host ?? "",
-                                               message: String(localized: "Viewing attachments is turned off for this site.")))
+                                               message: String(localized: "Attachments can't be opened on this site.")))
                 return .cancel
             }
             if policy.allowDownload { return .download }
             parent.onEvent(.contentBlocked(host: navigationResponse.response.url?.host ?? "",
-                                           message: String(localized: "Downloading this file type is turned off for this site.")))
+                                           message: String(localized: "This file can't be downloaded or previewed on this site.")))
             return .cancel
         }
 

@@ -32,30 +32,31 @@ public enum EnrollmentError: Error, Equatable, Sendable {
 
     public var title: String {
         switch self {
-        case .empty: return "Nothing was scanned"
-        case .isOneTimePasswordQR: return "That's a one-time password QR"
-        case .isOrdinaryWebLink: return "That's a web link, not a setup code"
-        case .unsupportedVersion: return "This setup code is newer than the app"
-        case .missingField, .unrecognised: return "This isn't a Gerbang setup code"
-        case .badCode: return "That code doesn't look right"
+        case .empty: return "No setup code entered"
+        case .isOneTimePasswordQR: return "That's a sign-in code QR, not a setup QR"
+        case .isOrdinaryWebLink: return "That's a website link, not a setup QR"
+        case .unsupportedVersion: return "This app needs an update"
+        case .missingField, .unrecognised: return "That isn't a Gerbang Trust setup code"
+        case .badCode: return "Check the setup code"
         case .expired: return "This setup code has expired"
         }
     }
 
+    /// English wording for logs and tests; the app shows the localized version (OnboardingText).
     public var remedy: String {
         switch self {
         case .empty, .unrecognised, .missingField:
-            return "Use the setup QR or code from your IT team's welcome email."
+            return "Use the setup QR code or setup code your IT team sent you."
         case .isOneTimePasswordQR:
-            return "It belongs in an authenticator app. For this phone, use the device setup QR from your IT team's welcome email."
+            return "Sign-in code QRs go in an authenticator app. To set up this device, use the setup QR code your IT team sent you."
         case .isOrdinaryWebLink(let host):
-            return "\(host) is a normal website. Ask your IT team for the device setup QR or code."
+            return "This QR opens \(host). Ask your IT team for a setup QR code."
         case .unsupportedVersion:
-            return "Update Gerbang Trust from the App Store, then scan again."
+            return "Update Gerbang Trust in the App Store, then scan the code again."
         case .badCode:
-            return "Codes are 8 letters and numbers, like K7QD-2M9X. Letters O and I aren't used."
+            return "Setup codes have 8 letters and numbers, like K7QD-2M9X."
         case .expired:
-            return "Ask your IT team for a new code. Codes last 7 days."
+            return "Ask your IT team for a new setup code."
         }
     }
 }

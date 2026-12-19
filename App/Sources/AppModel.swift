@@ -26,6 +26,8 @@ final class AppModel {
 
     // App lock
     private(set) var isLocked = false
+    /// Face ID starts by itself on the lock screen (off only for the "locked" demo screenshot).
+    let autoUnlock = ProcessInfo.processInfo.environment["GERBANG_DEMO"] != "locked"
     private var backgroundedAt: Date?
 
     // Session
@@ -34,7 +36,6 @@ final class AppModel {
     private(set) var openURL: URL?
     private(set) var blocked: BlockExplanation?
     private(set) var notice: String?
-    private(set) var stepUpHost: String?
 
     // Approvals
     private(set) var pendingApproval: ApprovalRequest?
@@ -230,8 +231,8 @@ final class AppModel {
         guard let host = url.host else { return }
         switch decide(host: host) {
         case .allow: openURL = url
-        case .stepUp: stepUpHost = host
-        case .deny(let reason): blocked = BlockExplanation(host: host, reason: reason)
+        case .stepUp: Task { await stepUp(to: url) }
+        case .deny(let reason): blocked = BlockExplanation(host: host, reason: reason, url: url)
         }
     }
 
@@ -241,14 +242,15 @@ final class AppModel {
     func handle(_ event: BrowserEvent) {
         switch event {
         case .loaded: break
-        case .blocked(let host, let reason):
-            blocked = BlockExplanation(host: host, reason: reason)
+        case .blocked(let url, let reason):
+            let host = url.host ?? url.absoluteString
+            blocked = BlockExplanation(host: host, reason: reason, url: url)
             log("blocked \(host)")
         case .contentBlocked(let host, let message):
             notice = message
             log("content blocked on \(host)")
-        case .needsStepUp(let host):
-            stepUpHost = host
+        case .needsStepUp(let url):
+            Task { await stepUp(to: url) }
         case .copyBlocked(let kind):
             notice = String(localized: "Copying is off for this site.")
             log("copy blocked (\(kind))")
@@ -257,19 +259,18 @@ final class AppModel {
         }
     }
 
-    func stepUp() async {
-        guard let host = stepUpHost else { return }
-        stepUpHost = nil
+    /// Goes straight to Face ID / Touch ID: the system sheet already says why and offers Cancel,
+    /// so an extra "Confirm it's you" dialog would only add a tap.
+    func stepUp(to url: URL) async {
+        guard let host = url.host else { return }
         if await authenticate(reason: String(localized: "Confirm it's you to open \(host)")) {
             lastStrongAuth = Date()
-            log("step-up passed")
-            openURL = URL(string: "https://\(host)/")
+            log("step-up passed for \(host)")
+            openURL = url
         } else {
-            log("step-up failed")
+            log("step-up cancelled for \(host)")
         }
     }
-
-    func cancelStepUp() { stepUpHost = nil }
 
     private func context(for host: String) -> AccessContext {
         AccessContext(host: host, posture: posture, lastStrongAuth: lastStrongAuth, identity: identity, now: Date())
@@ -281,7 +282,7 @@ final class AppModel {
         apply(action)
         // Show the specific reason (for example "update iOS") rather than a generic one.
         if case .terminate = action, case .deny(let reason) = engine.decide(context(for: host)) {
-            blocked = BlockExplanation(host: host, reason: reason)
+            blocked = BlockExplanation(host: host, reason: reason, url: openURL)
         }
     }
 
@@ -432,15 +433,18 @@ struct BlockExplanation: Identifiable, Equatable {
     let title: String
     let detail: String
     let fixes: [String]
+    /// Set when the site may simply be personal: one tap opens it in Safari instead.
+    var safariURL: URL?
 
-    init(host: String, title: String, detail: String, fixes: [String]) {
+    init(host: String, title: String, detail: String, fixes: [String], safariURL: URL? = nil) {
         self.host = host
         self.title = title
         self.detail = detail
         self.fixes = fixes
+        self.safariURL = safariURL
     }
 
-    init(host: String, reason: DenyReason) {
+    init(host: String, reason: DenyReason, url: URL? = nil) {
         switch reason {
         case .identityLocked:
             self.init(host: host, title: String(localized: "Your account is locked"),
@@ -449,8 +453,8 @@ struct BlockExplanation: Identifiable, Equatable {
         case .notAllowlisted(let h):
             self.init(host: host, title: String(localized: "\(h) isn't on your work site list"),
                       detail: String(localized: "Only sites your IT team approves open here. This keeps work data from reaching other sites."),
-                      fixes: [String(localized: "For personal use, open it in Safari."),
-                              String(localized: "For work, ask your IT team to add it.")])
+                      fixes: [String(localized: "For work, ask your IT team to add it.")],
+                      safariURL: url)
         case .devicePosture(let required, let actual, let findings):
             self.init(host: host,
                       title: String(localized: "This device doesn't meet the security rules for \(host)"),

@@ -129,10 +129,10 @@ struct SecureWebView: UIViewRepresentable {
             case .allow:
                 return .allow
             case .stepUp:
-                parent.onEvent(.needsStepUp(host: host))
+                parent.onEvent(.needsStepUp(url: url))
                 return .cancel
             case .deny(let reason):
-                parent.onEvent(.blocked(host: host, reason: reason))
+                parent.onEvent(.blocked(url: url, reason: reason))
                 return .cancel
             }
         }
@@ -211,10 +211,10 @@ struct SecureWebView: UIViewRepresentable {
 enum BrowserEvent: Equatable {
     case loaded(url: URL?)
     /// The whole navigation was refused by policy.
-    case blocked(host: String, reason: DenyReason)
+    case blocked(url: URL, reason: DenyReason)
     /// The page stays, but one action (download, preview, insecure link) was refused.
     case contentBlocked(host: String, message: String)
-    case needsStepUp(host: String)
+    case needsStepUp(url: URL)
     case copyBlocked(kind: String)
     case downloaded(name: String)
 }

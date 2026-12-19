@@ -16,8 +16,6 @@ enum Copy {
         }
     }
 
-    static var confirmButton: String { String(localized: "Confirm with \(unlockMethod)") }
-
     /// One line under "This device is trusted" saying what that means for the user.
     static func meaning(of level: TrustLevel) -> String {
         switch level {

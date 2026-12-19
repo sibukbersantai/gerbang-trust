@@ -38,11 +38,20 @@ struct OnboardingView: View {
             }
             .navigationTitle("Set up this device")
             .sheet(isPresented: $scanning) {
-                QRScannerView { payload in
-                    scanning = false
-                    model.submitEnrollment(payload)
+                // A wrong QR shows its error over the camera and scanning continues,
+                // so the user doesn't have to tap Scan again.
+                ZStack(alignment: .bottom) {
+                    QRScannerView { payload in
+                        model.submitEnrollment(payload)
+                        if model.enrollmentError == nil { scanning = false }
+                    }
+                    .ignoresSafeArea()
+                    if let error = model.enrollmentError {
+                        ErrorCard(error: error)
+                            .background(.regularMaterial, in: .rect(cornerRadius: 12))
+                            .padding()
+                    }
                 }
-                .ignoresSafeArea()
             }
             .onOpenURL { model.submitEnrollment($0.absoluteString) }
         }
@@ -87,8 +96,17 @@ struct OnboardingView: View {
                     .focused($codeFocused)
                     .submitLabel(.go)
                     .onSubmit { submitCode() }
-                Button("Continue") { submitCode() }
-                    .disabled(code.trimmingCharacters(in: .whitespaces).isEmpty)
+                    // A complete code submits itself: no Continue tap needed.
+                    .onChange(of: code) { _, new in
+                        if EnrollmentParser.normaliseCode(new) != nil { submitCode() }
+                    }
+                // One tap for a code or link copied from the IT team's email; no paste prompt.
+                PasteButton(payloadType: String.self) { strings in
+                    guard let text = strings.first else { return }
+                    Task { @MainActor in model.submitEnrollment(text) }
+                }
+                .labelStyle(.iconOnly)
+                .buttonBorderShape(.capsule)
             }
             .padding(12)
             .background(.background.secondary, in: .rect(cornerRadius: 12))
@@ -208,15 +226,14 @@ struct QRScannerView: UIViewControllerRepresentable {
     @MainActor
     final class Coordinator: NSObject, DataScannerViewControllerDelegate {
         let onFound: (String) -> Void
-        private var done = false
+        private var lastPayload: String?
         init(onFound: @escaping (String) -> Void) { self.onFound = onFound }
 
         func dataScanner(_ scanner: DataScannerViewController, didAdd items: [RecognizedItem], allItems: [RecognizedItem]) {
-            guard !done else { return }
             for item in items {
-                if case .barcode(let code) = item, let payload = code.payloadStringValue {
-                    done = true
-                    scanner.stopScanning()
+                // Each different QR is tried once; holding the same wrong QR doesn't repeat the error.
+                if case .barcode(let code) = item, let payload = code.payloadStringValue, payload != lastPayload {
+                    lastPayload = payload
                     onFound(payload)
                     return
                 }

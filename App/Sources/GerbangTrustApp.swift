@@ -84,5 +84,7 @@ struct LockView: View {
         .padding(32)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(.background)
+        // Ask right away; the button stays for a retry after Cancel.
+        .task { if model.autoUnlock { await model.unlock() } }
     }
 }

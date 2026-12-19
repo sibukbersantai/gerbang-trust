@@ -88,13 +88,6 @@ struct HomeView: View {
                 ApprovalSheet(request: request)
                     .interactiveDismissDisabled()
             }
-            .confirmationDialog("Confirm it's you to open \(model.stepUpHost ?? "")",
-                                isPresented: Binding(get: { model.stepUpHost != nil && model.openURL == nil },
-                                                     set: { if !$0 { model.cancelStepUp() } }),
-                                titleVisibility: .visible) {
-                Button(Copy.confirmButton) { Task { await model.stepUp() } }
-                Button("Cancel", role: .cancel) { model.cancelStepUp() }
-            }
         }
     }
 }

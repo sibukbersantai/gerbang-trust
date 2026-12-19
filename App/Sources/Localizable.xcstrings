@@ -171,16 +171,6 @@
         }
       }
     },
-    "Confirm with %@": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@で確認"
-          }
-        }
-      }
-    },
     "Contact your IT team to unlock it.": {
       "localizations": {
         "ja": {
@@ -197,16 +187,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "IT部門に連絡してください。このデバイスでは業務サイトを開けません。"
-          }
-        }
-      }
-    },
-    "Continue": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "続ける"
           }
         }
       }
@@ -311,12 +291,12 @@
         }
       }
     },
-    "For personal use, open it in Safari.": {
+    "For personal browsing. Safari isn't protected by Gerbang Trust.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "個人の用途ならSafariで開いてください。"
+            "value": "個人的な閲覧用です。SafariはGerbang Trustで保護されません。"
           }
         }
       }
@@ -527,6 +507,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "ここで開けるのはIT部門が承認したサイトだけです。業務データがほかのサイトに渡らないようにするためです。"
+          }
+        }
+      }
+    },
+    "Open in Safari": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Safariで開く"
           }
         }
       }

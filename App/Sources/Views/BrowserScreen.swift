@@ -64,13 +64,6 @@ struct BrowserScreen: View {
                 }
             }
             .navigationBarTitleDisplayMode(.inline)
-            .confirmationDialog("Confirm it's you to open \(model.stepUpHost ?? "")",
-                                isPresented: Binding(get: { model.stepUpHost != nil },
-                                                     set: { if !$0 { model.cancelStepUp() } }),
-                                titleVisibility: .visible) {
-                Button(Copy.confirmButton) { Task { await model.stepUp() } }
-                Button("Cancel", role: .cancel) { model.cancelStepUp() }
-            }
             .sheet(item: Binding(get: { model.blocked }, set: { if $0 == nil { model.dismissBlocked() } })) { explanation in
                 BlockedSheet(explanation: explanation) { model.dismissBlocked() }
             }

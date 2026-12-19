@@ -1,0 +1,38 @@
+#!/usr/bin/env sh
+# Small admin helper for a Gerbang server.
+#   export GERBANG_URL=https://gerbang.example.com GERBANG_ADMIN_TOKEN=...
+#   scripts/gerbangctl setup-code alice@example.com
+set -eu
+: "${GERBANG_URL:?set GERBANG_URL, like https://gerbang.example.com}"
+: "${GERBANG_ADMIN_TOKEN:?set GERBANG_ADMIN_TOKEN}"
+auth="Authorization: Bearer $GERBANG_ADMIN_TOKEN"
+json="Content-Type: application/json"
+call() { curl -fsS -H "$auth" -H "$json" "$@"; echo; }
+
+case "${1:-help}" in
+  setup-code) call -X POST "$GERBANG_URL/v1/admin/setup-codes" --data "{\"user\":\"$2\"}" ;;
+  devices)    call "$GERBANG_URL/v1/admin/devices" ;;
+  lock)       call -X POST "$GERBANG_URL/v1/admin/users/$2/lock" ;;
+  unlock)     call -X POST "$GERBANG_URL/v1/admin/users/$2/unlock" ;;
+  sign-out)   call -X POST "$GERBANG_URL/v1/admin/users/$2/sign-out" ;;
+  revoke)     call -X POST "$GERBANG_URL/v1/admin/devices/$2/revoke" ;;
+  policy)     call "$GERBANG_URL/v1/admin/policy" ;;
+  set-policy) call -X PUT "$GERBANG_URL/v1/admin/policy" --data @"$2" ;;
+  audit)      call "$GERBANG_URL/v1/admin/audit" ;;
+  ask)        call -X POST "$GERBANG_URL/v1/approvals" --data "{\"user\":\"$2\",\"application\":\"${3:-Test sign-in}\"}" ;;
+  status)     call "$GERBANG_URL/v1/approvals/$2" ;;
+  *)
+    cat <<'HELP'
+gerbangctl setup-code <user>       Make a single-use setup code and link
+gerbangctl devices                 List devices
+gerbangctl lock|unlock <user>      Lock or unlock an account (phones are told at once)
+gerbangctl sign-out <user>         End the person's sessions on every device
+gerbangctl revoke <device-id>      Remove a device's access and wipe its work data
+gerbangctl policy                  Show the policy
+gerbangctl set-policy <file.json>  Replace the policy (checked before it's saved)
+gerbangctl audit                   Show the audit log and whether it's intact
+gerbangctl ask <user> [app]        Send a test sign-in request
+gerbangctl status <request-id>     See what the person answered
+HELP
+    ;;
+esac

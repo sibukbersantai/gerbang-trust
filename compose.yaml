@@ -1,0 +1,27 @@
+# Runs the Gerbang server behind Caddy, which gets a TLS certificate by itself.
+# 1. Point a DNS name (like gerbang.example.com) at this machine.
+# 2. Copy .env.example to .env and fill it in.
+# 3. docker compose up -d
+services:
+  gerbang:
+    build: .
+    restart: unless-stopped
+    environment:
+      GERBANG_ORGANISATION: ${GERBANG_ORGANISATION:?set it in .env}
+      GERBANG_ADMIN_TOKEN: ${GERBANG_ADMIN_TOKEN:?set it in .env}
+      GERBANG_INTEGRATION_TOKEN: ${GERBANG_INTEGRATION_TOKEN:-}
+    volumes:
+      - gerbang-data:/data
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    command: caddy reverse-proxy --from ${GERBANG_ORGANISATION} --to gerbang:8080
+    volumes:
+      - caddy-data:/data
+    depends_on: [gerbang]
+
+volumes:
+  gerbang-data:
+  caddy-data:

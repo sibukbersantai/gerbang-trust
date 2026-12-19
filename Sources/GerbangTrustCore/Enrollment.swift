@@ -19,7 +19,7 @@ public struct EnrollmentPayload: Equatable, Sendable {
 
 /// Every way a scan or typed code can be wrong, each with words a user can act on.
 /// The incumbent shows strings such as "authseed not found" or "version x is expected"
-/// for these cases (see docs/TEARDOWN.md).
+/// for these cases (see docs/research/TEARDOWN.md).
 public enum EnrollmentError: Error, Equatable, Sendable {
     case empty
     case isOneTimePasswordQR

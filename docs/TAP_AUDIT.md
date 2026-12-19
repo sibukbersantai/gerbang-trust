@@ -2,7 +2,7 @@
 
 A "tap" is one deliberate touch or click. Typing a code counts as one tap to focus the field plus the characters;
 Face ID / Touch ID counts as 0 taps when it starts by itself (the user only looks at or touches the sensor).
-Incumbent counts come from its public help articles (see docs/TEARDOWN.md), so they are the documented minimum.
+Incumbent counts come from its public help articles (see docs/research/TEARDOWN.md), so they are the documented minimum.
 
 ## Results
 

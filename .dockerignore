@@ -1,0 +1,6 @@
+.build
+.git
+App
+screenshots
+docs
+*.md
